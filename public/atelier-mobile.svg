@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 75 400 370" preserveAspectRatio="none">
+ <defs><linearGradient id="glow" x2="0" y2="1"><stop stop-color="#ffe9a3" stop-opacity=".4"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/></linearGradient><pattern id="tiles" width="80" height="40" patternUnits="userSpaceOnUse"><rect width="80" height="40" fill="#bf885d"/><path d="M80 0H0V40" fill="none" stroke="#af784f" stroke-width="2"/></pattern></defs>
+ <rect width="400" height="600" fill="#f8dfae"/>
+ <path d="M0 18H400M15 18v420M385 18v420" stroke="#a36d43" stroke-width="12"/>
+ <path d="M0 12H400" stroke="#f18b5f" stroke-width="6"/>
+ <path d="M35 432V148q0-50 50-50h230q50 0 50 50v284" fill="#c6e7db" stroke="#10262c" stroke-width="5"/>
+ <path d="M48 429V149q0-38 38-38h228q38 0 38 38v280" fill="none" stroke="#84b9a6" stroke-width="4"/>
+ <path d="M80 131L27 422H373L320 131Z" fill="url(#glow)"/>
+ <path d="M100 111V83M300 111V83" stroke="#10262c" stroke-width="4"/>
+ <rect x="77" y="115" width="246" height="13" rx="6" fill="#fff1b6" stroke="#10262c" stroke-width="4"/>
+ <g opacity=".3" fill="#ffe9a3"><circle cx="80" cy="242" r="2"/><circle cx="310" cy="287" r="2"/><circle cx="135" cy="214" r="1.5"/></g>
+ <rect y="432" width="400" height="168" fill="url(#tiles)"/>
+ <path d="M0 432H400" stroke="#10262c" stroke-width="5"/>
+ <ellipse cx="200" cy="421" rx="135" ry="17" fill="#10262c" opacity=".5"/>
+ <g stroke="#10262c" stroke-width="4" stroke-linejoin="round">
+  <path d="M179 378v47h42v-47" fill="#d39c3b"/><path d="M189 383v34h22v-34" fill="#f4ca60"/>
+  <rect x="48" y="365" width="304" height="17" rx="7" fill="#ed6d50"/><path d="M60 371h280" stroke="#ffb695" stroke-width="2"/>
+  <path d="M91 429h218v10H91Z" fill="#ffd23f"/>
+  <path d="M114 429l-7 10M151 429l-7 10M188 429l-7 10M225 429l-7 10M262 429l-7 10M299 429l-7 10" stroke-width="12"/>
+  <rect x="8" y="289" width="26" height="107" rx="4" fill="#ed6d50"/><path d="M13 314h16M13 343h16M13 373h16" stroke="#a24c3b"/>
+  <path d="M371 319h25v16h-25ZM368 337h28v16h-28ZM371 355h25v16h-25Z" fill="#26383e"/>
+ </g>
+ <path d="M360 161q22 20 0 39t0 42" fill="none" stroke="#d69359" stroke-width="4"/>
+ <circle cx="359" cy="155" r="9" fill="#ffd23f" stroke="#10262c" stroke-width="3"/>
+</svg>

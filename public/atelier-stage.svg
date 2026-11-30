@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560">
+ <defs>
+  <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#f8dfae"/><stop offset="1" stop-color="#f5d59b"/></linearGradient>
+  <linearGradient id="light" x2="0" y2="1"><stop stop-color="#ffe9a3" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/></linearGradient>
+  <pattern id="floor" width="100" height="50" patternUnits="userSpaceOnUse"><rect width="100" height="50" fill="#bf885d"/><path d="M100 0H0V50" fill="none" stroke="#af784f" stroke-width="2"/></pattern>
+  <pattern id="peg" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#bb8d58"/><circle cx="5" cy="5" r="1.5" fill="#745138"/></pattern>
+  <pattern id="hazard" width="30" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-30)"><rect width="30" height="14" fill="#ffd23f"/><rect width="15" height="14" fill="#1a3035"/></pattern>
+ </defs>
+ <rect width="1000" height="560" fill="url(#wall)"/>
+ <path d="M0 82H1000M0 165H1000M0 248H1000M0 331H1000" stroke="#ffffff08" stroke-width="2"/>
+ <rect y="402" width="1000" height="158" fill="url(#floor)"/>
+ <path d="M0 402H1000" stroke="#14282d" stroke-width="7"/>
+ <path d="M0 15H1000M32 15V405M968 15V405" stroke="#a36d43" stroke-width="23"/>
+ <path d="M50 20H950" stroke="#f18b5f" stroke-width="8"/>
+ <!-- Central service arch and warm illuminated stage. -->
+ <path d="M294 403V138q0-62 62-62h288q62 0 62 62v265" fill="#c6e7db" stroke="#0e252a" stroke-width="8"/>
+ <path d="M310 399V140q0-46 46-46h288q46 0 46 46v259" fill="none" stroke="#84b9a6" stroke-width="5"/>
+ <path d="M400 94V51M600 94V51" stroke="#12292e" stroke-width="6"/>
+ <rect x="384" y="86" width="232" height="20" rx="9" fill="#fff1b6" stroke="#10262c" stroke-width="5"/>
+ <path d="M390 110L285 404H715L610 110Z" fill="url(#light)"/>
+ 
+ <path d="M409 192h182" stroke="#84b9a6" stroke-width="2"/>
+ <g fill="#fee8a1" opacity=".4"><circle cx="382" cy="213" r="2"/><circle cx="622" cy="259" r="2"/><circle cx="565" cy="203" r="1.5"/><circle cx="335" cy="308" r="1.5"/></g>
+ <ellipse cx="500" cy="415" rx="212" ry="28" fill="#132a30" opacity=".6"/>
+ <g stroke="#10262c" stroke-width="4" stroke-linejoin="round">
+  <path d="M460 379v51h80v-51" fill="#d39c3b"/>
+  <path d="M475 387v37h50v-37" fill="#f4ca60"/>
+  <rect x="315" y="365" width="370" height="21" rx="8" fill="#ed6d50"/>
+  <path d="M330 372h340" stroke="#ffb695" stroke-width="3"/>
+  <path d="M339 433h322v12H339Z" fill="url(#hazard)"/>
+ </g>
+ <!-- A proper drawing bench, lamp and pegboard. -->
+ <g stroke="#10262c" stroke-width="4" stroke-linejoin="round">
+  <rect x="60" y="123" width="185" height="114" rx="10" fill="url(#peg)"/>
+  <path d="M82 145v52M119 145v43" stroke="#d4e1d5" stroke-width="9"/>
+  <path d="M77 190h10v19H77M114 184h10v20h-10" fill="#ed6d50"/>
+  <path d="M155 149l-9 12 10 11 13-5v37h-11v-40" fill="#9bc5c4"/>
+  <circle cx="207" cy="169" r="20" fill="#263b40"/><circle cx="207" cy="169" r="9" fill="#f7d16a"/>
+  <path d="M68 339v89M226 339v89" stroke="#a16c43" stroke-width="15"/>
+  <path d="M50 320l195-20 18 32-206 25Z" fill="#c48a50"/>
+  <path d="M76 319l126-12 14 19-131 15Z" fill="#fff5d8"/>
+  <path d="M109 325l38-11 28 3" fill="none" stroke="#ed6d50" stroke-width="3"/>
+  <path d="M219 298v-29l-26-18" fill="none" stroke="#9bc5c4" stroke-width="6"/>
+  <path d="M179 248l22-2 11 22-36-3Z" fill="#ffd23f"/>
+  <rect x="91" y="364" width="103" height="47" rx="5" fill="#b97643"/><path d="M126 384h30"/>
+ </g>
+ <!-- Window and small plant. -->
+ <g stroke="#10262c" stroke-width="4">
+  <rect x="72" y="54" width="117" height="46" rx="10" fill="#82bdc0"/>
+  <path d="M130 54v46"/><circle cx="166" cy="75" r="10" fill="#ffe18a"/>
+  <path d="M215 92l6-27M219 79l-11-7M220 83l13-10" stroke="#73b98b"/>
+  <path d="M204 86h30l-5 18h-20Z" fill="#ed6d50"/>
+ </g>
+ <!-- Shutter, service cabinet, tyres and hose. -->
+ <g stroke="#10262c" stroke-width="4" stroke-linejoin="round">
+  <rect x="746" y="86" width="187" height="313" rx="13" fill="#8dcfd0"/>
+  <path d="M754 115h171M754 143h171M754 171h171M754 199h171M754 227h171M754 255h171M754 283h171M754 311h171M754 339h171M754 367h171" stroke="#6dafb4" stroke-width="5"/>
+  <rect x="773" y="54" width="131" height="27" rx="8" fill="#ffd23f"/>
+  <rect x="761" y="319" width="110" height="82" rx="6" fill="#ed6d50"/><path d="M768 344h95M768 371h95" stroke="#aa4939"/><path d="M806 331h23M806 357h23M806 385h23"/>
+  <path d="M888 359h39v18h-39ZM883 377h48v18h-48" fill="#223338"/>
+  <circle cx="718" cy="239" r="12" fill="#f5c85b"/><path d="M718 251q-20 25 0 42t-1 34" fill="none" stroke="#d69359" stroke-width="6"/>
+ </g>
+ <text x="839" y="73" text-anchor="middle" fill="#16363c" font-family="sans-serif" font-weight="800" font-size="12" letter-spacing="2">GARAJ</text>
+ <path d="M295 468H705" stroke="#d4a577" stroke-width="2"/>
+ <g fill="#d4a577"><circle cx="310" cy="480" r="3"/><circle cx="690" cy="480" r="3"/></g>
+</svg>

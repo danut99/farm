@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500">
+  <defs>
+    <pattern id="tiles" width="100" height="60" patternUnits="userSpaceOnUse"><path d="M100 0H0V60" fill="none" stroke="#d7c7a5" stroke-width="2"/></pattern>
+    <pattern id="safety" width="32" height="20" patternUnits="userSpaceOnUse" patternTransform="skewX(-30)"><rect width="32" height="20" fill="#ffd23f"/><rect width="16" height="20" fill="#242323"/></pattern>
+    <pattern id="peg" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="15" height="15" fill="#cba573"/><circle cx="6" cy="6" r="1.7" fill="#8f6742"/></pattern>
+  </defs>
+  <rect width="1000" height="500" fill="#f7e5c2"/>
+  <rect width="1000" height="350" fill="url(#tiles)"/>
+  <path d="M0 350H1000V500H0Z" fill="#a9aaa3" stroke="#141414" stroke-width="4"/>
+  <path d="M0 425H1000M210 350L150 500M790 350L850 500M500 350V500" stroke="#83877f" stroke-width="2"/>
+  <path d="M0 15H1000M40 15V350M960 15V350" stroke="#8f4e22" stroke-width="20"/>
+  <rect x="374" y="35" width="252" height="16" rx="7" fill="#fffdf7" stroke="#141414" stroke-width="3"/>
+  <path d="M400 20V35M600 20V35" stroke="#141414" stroke-width="3"/>
+  <path d="M389 55L300 340H700L611 55" fill="#fffdf7" opacity=".14"/>
+  <!-- Air hose, pegboard and hand tools. -->
+  <rect x="70" y="65" width="160" height="130" rx="8" fill="url(#peg)" stroke="#141414" stroke-width="4"/>
+  <g stroke="#141414" stroke-width="3" stroke-linejoin="round">
+    <path d="M95 85v60h12V85" fill="#ee4238"/><path d="M101 85V74"/>
+    <path d="M130 91l-6-13 8-5 8 11 1 15-6 9v40h-10v-41Z" fill="#c8dbdb"/>
+    <path d="M166 91v53h10V91" fill="#2ec4b6"/><path d="M159 88h25v-10h-25Z" fill="#a1b4ba"/>
+    <path d="M197 93l8 14-9 9-7-6v34h-9v-42Z" fill="#ffd23f"/>
+  </g>
+  <circle cx="117" cy="231" r="23" fill="#ee4238" stroke="#141414" stroke-width="4"/>
+  <circle cx="117" cy="231" r="12" fill="#8f4e22" stroke="#141414" stroke-width="3"/>
+  <path d="M117 249q-45 20-5 39t-15 35" fill="none" stroke="#2b514b" stroke-width="6"/>
+  <!-- Rolling toolbox, rag and oil tray. -->
+  <rect x="786" y="224" width="152" height="142" rx="8" fill="#ee4238" stroke="#141414" stroke-width="4"/>
+  <path d="M799 248H924M799 282H924M799 317H924" stroke="#9b2e23" stroke-width="3"/>
+  <path d="M842 258h38M842 293h38M842 328h38" stroke="#141414" stroke-width="5" stroke-linecap="round"/>
+  <rect x="779" y="215" width="166" height="12" rx="4" fill="#424848" stroke="#141414" stroke-width="3"/>
+  <circle cx="810" cy="373" r="10" fill="#242323"/><circle cx="915" cy="373" r="10" fill="#242323"/>
+  <path d="M886 214l8-22 31 7-3 24Z" fill="#2ec4b6" stroke="#141414" stroke-width="3"/>
+  <rect x="821" y="170" width="28" height="43" rx="4" fill="#ffd23f" stroke="#141414" stroke-width="3"/>
+  <path d="M837 170v-8h23" fill="none" stroke="#141414" stroke-width="4"/>
+  <rect x="790" y="64" width="135" height="100" rx="7" fill="#a8e0ff" stroke="#141414" stroke-width="4"/>
+  <path d="M857 64v100M790 114h135" stroke="#141414" stroke-width="4"/>
+  <!-- Two-post hydraulic lift, with carriage rails and supporting arms. -->
+  <g stroke="#141414" stroke-width="4" stroke-linejoin="round">
+    <rect x="269" y="99" width="48" height="313" rx="6" fill="#2ec4b6"/>
+    <rect x="683" y="99" width="48" height="313" rx="6" fill="#2ec4b6"/>
+    <rect x="282" y="119" width="12" height="260" fill="#bce1dd" stroke-width="2"/>
+    <rect x="699" y="119" width="12" height="260" fill="#bce1dd" stroke-width="2"/>
+    <rect x="259" y="402" width="70" height="15" rx="3" fill="#316c69"/>
+    <rect x="672" y="402" width="70" height="15" rx="3" fill="#316c69"/>
+    <rect x="273" y="272" width="49" height="42" rx="4" fill="#ffd23f"/>
+    <rect x="678" y="272" width="49" height="42" rx="4" fill="#ffd23f"/>
+    <path d="M317 296l68 28h54v-14h-48l-74-29Z" fill="#ee4238"/>
+    <path d="M683 296l-68 28h-54v-14h48l74-29Z" fill="#ee4238"/>
+    <rect x="370" y="300" width="260" height="12" rx="4" fill="#424848"/>
+    <rect x="690" y="208" width="35" height="44" rx="4" fill="#fffdf7"/>
+  </g>
+  <circle cx="707" cy="221" r="5" fill="#1e9e63"/><circle cx="707" cy="239" r="5" fill="#ee4238"/>
+  <rect x="255" y="425" width="490" height="16" rx="3" fill="url(#safety)" stroke="#141414" stroke-width="3"/>
+  <ellipse cx="500" cy="400" rx="120" ry="15" fill="#242323" opacity=".12"/>
+  <text x="500" y="477" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#424848" letter-spacing="3">BANC DE LUCRU · RIVET ISLAND</text>
+</svg>

@@ -1,0 +1,42 @@
+import type { Mission } from "../engine/missions";
+
+const messages = [
+  ["PRIMA TA CURSĂ", "Orice invenție începe cu un drum.", "Mara te așteaptă la moară. Fă-ți curaj și pornește!"],
+  ["ORAȘUL VECHI", "Ideile mici încap peste tot.", "Luca știe o scurtătură. Invenția ta încape pe acolo?"],
+  ["AVENTURĂ PESTE PÂRÂU", "Un pod lipsă. O idee bună.", "Ilinca e pe celălalt mal. Găsește-ți avântul!"],
+  ["O NOUĂ COMANDĂ DE LA MARA", "O mână de ajutor, pe roți.", "Două lăzi, un deal și invenția în care ai încredere."],
+  ["DUPĂ FURTUNĂ", "Drumul s-a schimbat. Tu ce inventezi?", "Pietre și bușteni? Ilinca se bazează pe tine."],
+  ["ULTIMA CURSĂ A ZILEI", "Poșta nu așteaptă. Gata de plecare?", "Luca închide în curând. Fiecare secundă contează."],
+];
+
+function illustration(index: number) {
+  if(index===7||index===8) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" aria-hidden="true"><rect width="760" height="210" fill="${index===7?"#ffe1b1":"#cbd6ed"}"/><circle cx="690" cy="45" r="25" fill="#ffbe45"/><path d="M0 165H760V210H0Z" fill="#a67b54"/><g stroke="#263c38" stroke-width="4" stroke-linejoin="round"><path d="M410 160V55h180v105" fill="#71888c"/><path d="M410 55l90-35 90 35" fill="#f5bc55"/><rect x="433" y="90" width="130" height="70" fill="#273e47"/><path d="M370 165h220" stroke="#ffd447" stroke-width="9"/><path d="M382 130h-38l12-9m-12 9 12 9" fill="none"/><rect x="455" y="135" width="30" height="23" fill="#d76b45"/><rect x="490" y="135" width="30" height="23" fill="#d76b45"/>${index===8?'<path d="M610 170h110v35H610z" fill="#46525b"/><path d="M606 164h118" stroke="#ffd447" stroke-width="9"/><path d="M622 164v40m86-40v40"/>':'<rect x="610" y="150" width="105" height="15" fill="#617c86"/><path d="M630 145v-35h65v35" fill="#fff4d2"/><path d="M641 130h42"/>'}</g></svg>`;
+  if (index === 6) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" aria-hidden="true"><rect width="760" height="210" fill="#bde8f2"/><circle cx="675" cy="45" r="25" fill="#ffbe45"/><path d="M0 165H760V210H0Z" fill="#b78b59"/><g stroke="#263c38" stroke-width="4" stroke-linejoin="round"><path d="M530 165V30h18v135M455 35h240v15H455zM538 30l100 6M538 50l-75-15M660 50v45" fill="#ffc345"/><path d="M650 95v12h18" fill="none"/><rect x="360" y="140" width="130" height="20" rx="10" fill="#354858"/><path d="M380 150h90M400 145l-8 5 8 5M440 145l-8 5 8 5" stroke="#ffc345"/><path d="M570 160V85h65v75" fill="none"/><rect x="585" y="93" width="35" height="20" fill="#ffc345"/><circle cx="570" cy="80" r="7" fill="#58c78c"/><path d="M255 165v-30h85v30" fill="#ee8b52"/><rect x="270" y="110" width="25" height="25" fill="#d6aa75"/><rect x="300" y="110" width="25" height="25" fill="#d6aa75"/><circle cx="274" cy="165" r="12" fill="#263c38"/><circle cx="325" cy="165" r="12" fill="#263c38"/><path d="M690 165l12-30 12 30z" fill="#f67d35"/></g></svg>`;
+  const night = index === 5;
+  const sky = ["#ffe6a0", "#f7c7d8", "#b9e5fa", "#ffe0a4", "#bce8d7", "#a19bd6"][index];
+  const hills = ["#a9ce81", "#c49fce", "#88cfc7", "#afc88a", "#86b6a1", "#716fa6"][index];
+  const ink = "#263c38";
+  const mill = '<path d="M591 148l9-77h43l9 77Z" fill="#fff4d7"/><path d="M590 74l31-23 32 23Z" fill="#ed795b"/><path d="M617 147v-22h12v22" fill="#ad7950"/><g transform="translate(621 90)"><circle r="7" fill="#f5c95e"/><path d="M0 0L-29-29M0 0l29 29M0 0l29-29M0 0l-29 29" fill="none" stroke-width="5"/><path d="M-28-28l-9 9 27 27 9-9ZM28-28l9 9-27 27-9-9Z" fill="#b8d9cc" stroke-width="2"/></g>';
+  const post = '<rect x="578" y="90" width="79" height="57" rx="3" fill="#fff4da"/><path d="M568 92l50-37 50 37Z" fill="#ed795b"/><path d="M609 147v-26h19v26" fill="#8dc1bc"/><rect x="586" y="100" width="62" height="15" rx="3" fill="#e8926e"/><path d="M600 104h34M602 109h30" fill="none" stroke-width="2"/>';
+  const tree = (x: number, y: number, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0v-42" stroke="#986b4c" stroke-width="6"/><path d="M0-83l-26 51h15l-22 24h66L11-32h15Z" fill="#528e71" stroke-width="2"/></g>`;
+  const car = '<g transform="translate(412 136)"><path d="M0 0v-20l29-5 16-20h49l21 23 26 8v14Z" fill="#ed795b"/><path d="M49-37h38l12 16H36Z" fill="#fff6da"/><circle cx="31" cy="0" r="14" fill="#263c38"/><circle cx="111" cy="0" r="14" fill="#263c38"/><circle cx="31" cy="0" r="6" fill="#fff4d7"/><circle cx="111" cy="0" r="6" fill="#fff4d7"/></g>';
+  let scene = "";
+  if (index === 0) scene = mill + tree(707, 151, .8) + '<path d="M380 164q100-21 186 0t174 0" fill="none" stroke="#f3d69e" stroke-width="15"/>' + car;
+  if (index === 1) scene = post + '<path d="M392 157V92q0-39 43-39h56q43 0 43 39v65h-28v-53q0-27-43-27t-43 27v53Z" fill="#aa98b7"/><path d="M392 92h28M506 92h28M398 70l24 13M507 82l22-13" fill="none" stroke="#80758e" stroke-width="3"/><rect x="435" y="38" width="61" height="23" rx="6" fill="#fff2bf"/><text x="465" y="54" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="13" fill="#263c38" stroke="none">2,65 m</text>' + tree(707, 155, .65);
+  if (index === 2) scene = '<path d="M455 173q25-36 40-3t39-4l23 44H423Z" fill="#66b9d6" stroke="none"/><path d="M352 151h108M532 151h199" stroke="#ad7950" stroke-width="13"/><path d="M367 156v42M442 156v22M545 156v22M690 156v42" fill="none" stroke="#ad7950" stroke-width="8"/><path d="M468 141q30-27 60 0" fill="none" stroke="#fff6da" stroke-width="2" stroke-dasharray="5 5"/>' + tree(640, 140, .7) + '<path d="M608 136v-16m18 16v-25m18 25v-17" stroke="#528e71"/><circle cx="608" cy="116" r="6" fill="#ed795b"/><circle cx="626" cy="108" r="6" fill="#f5c95e"/><circle cx="644" cy="116" r="6" fill="#fff4da"/>';
+  if (index === 3) scene = mill + '<g transform="translate(430 136)"><path d="M0 0v-18h100v18Z" fill="#8dc1bc"/><rect x="13" y="-48" width="30" height="30" rx="2" fill="#d49b63"/><rect x="49" y="-48" width="30" height="30" rx="2" fill="#d49b63"/><path d="M13-48l30 30M43-48L13-18M49-48l30 30M79-48L49-18" stroke-width="2"/><circle cx="22" cy="0" r="12" fill="#263c38"/><circle cx="84" cy="0" r="12" fill="#263c38"/></g>' + tree(706, 157, .7);
+  if (index === 4) scene = tree(435, 150, .9) + tree(644, 147, 1.1) + '<path d="M470 153l17-22 25 3 13 19Z" fill="#8f9c9a"/><path d="M533 154l13-32 26-2 17 34Z" fill="#a7b1a9"/><g transform="translate(589 151) rotate(-14)"><rect x="0" y="-12" width="65" height="22" rx="10" fill="#b78351"/><ellipse cx="6" cy="-1" rx="10" ry="11" fill="#edc08a"/><ellipse cx="6" cy="-1" rx="5" ry="6" fill="none" stroke-width="1.5"/></g><path d="M709 59l-13 24h15l-12 27 31-37h-17l12-22Z" fill="#f5d67a" stroke-width="2"/>';
+  if (index === 5) scene = post + car + '<circle cx="698" cy="59" r="27" fill="#fff4da"/><path d="M698 42v18l12 8" fill="none" stroke-width="3"/><path d="M398 115h-20M398 126h-33M400 138h-22" fill="none" stroke="#fff6da" stroke-width="3"/><path d="M418 39h5m-2-3v6M550 32h5m-2-3v6M668 23h5m-2-3v6" stroke="#fff6da" stroke-width="2"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="760" height="210" fill="${sky}"/><circle cx="694" cy="50" r="24" fill="${night ? "#fff1c2" : "#ed9861"}"/><path d="M0 163Q95 97 225 151T465 129T760 153V210H0Z" fill="${hills}"/><path d="M0 185Q130 136 290 177T540 162T760 176V210H0Z" fill="${night ? "#626589" : "#83b58d"}"/><g stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${scene}</g></svg>`;
+}
+
+export function missionBanner(mission: Mission, index: number) {
+  const [label, title, message] = messages[index] ?? (index===7?["DEPOZITUL DE MATERIALE","Precizia face diferenta.","Revino cu spatele la incarcare, apoi opreste la cantar."]:index===8?["EXCAVATIA SANTIERULUI","Trei manevre. O livrare importanta.","Activeaza podul si revino cu spatele la descarcare."]:["CAPITOLUL 2 - SANTIER", "O constructie incepe cu tine.", "Doru asteapta primele materiale. Urmareste semaforul!"]);
+  const el = document.createElement("div"); el.className = "mission-story-banner";
+  el.innerHTML = illustration(index) + '<div class="mission-story-copy"><span></span><b></b><p></p></div>';
+  el.querySelector(".mission-story-copy > span")!.textContent = label;
+  el.querySelector(".mission-story-copy > b")!.textContent = title;
+  el.querySelector(".mission-story-copy > p")!.textContent = message;
+  el.setAttribute("aria-label", mission.course.name);
+  return el;
+}
