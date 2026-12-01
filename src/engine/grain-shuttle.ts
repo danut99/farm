@@ -10,7 +10,7 @@ export class GrainShuttle {
  get total(){return this.plot==='small'?6:12;}
  get capacity(){return 3;}
  get entrance(){return farmEntrance(this.plot==='small'?0:3);}
- get combineX(){return this.plot==='small'?52:82;}
+ get combineX(){return 40;}
  get trailerX(){return this.x-3.5*this.facing;}
  // The combine stands on the upper lane; its extended outlet is above the trailer centre.
  get loadingX(){return this.combineX-3.55;}

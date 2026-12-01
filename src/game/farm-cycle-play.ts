@@ -10,7 +10,8 @@ export function playFarmCycle(root: HTMLElement, job: Exclude<FarmCycleJob,"shut
   const sim = (harvest ?? delivery)!;
   let reelRotation=0;
   let mountedHeader: CropId | null = null;
-  let chosenHeader: CropId = crop;
+  const requiredHeader: CropId = crop === "sunflower" ? "wheat" : crop;
+  let chosenHeader: CropId = requiredHeader;
   const controller = new AbortController();
   const keys = new Set<string>(), pointers = new Map<number, number>();
   let last = performance.now(), frame = 0, stopped = false, paused = false, paid = false, attempted = false, camera = 0;
@@ -28,11 +29,15 @@ export function playFarmCycle(root: HTMLElement, job: Exclude<FarmCycleJob,"shut
   const task = host.querySelector(".farm-task b")!, advice = host.querySelector(".farm-task span")!;
   const action = host.querySelector<HTMLButtonElement>(".cycle-action")!, overlay = host.querySelector<HTMLElement>(".farm-play-overlay")!;
   const headerControls=document.createElement("div");headerControls.className="harvest-header-controls";
-  if(harvest){headerControls.innerHTML='<label>Heder <select aria-label="Alege hederul"></select></label><button type="button" class="header-couple">Montează · H</button><span role="status"></span>';const select=headerControls.querySelector<HTMLSelectElement>("select")!;for(const item of HEADERS){const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);}select.value=crop;select.onchange=()=>{chosenHeader=select.value as CropId;};host.querySelector("footer")!.before(headerControls);}
+  if(harvest){headerControls.innerHTML='<label>Heder <select aria-label="Alege hederul"></select></label><button type="button" class="header-couple">Montează · H</button><span role="status"></span>';const select=headerControls.querySelector<HTMLSelectElement>("select")!;for(const item of HEADERS){const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);}select.value=requiredHeader;select.onchange=()=>{chosenHeader=select.value as CropId;};host.querySelector("footer")!.before(headerControls);}
   host.append(overlay);
   const summon=document.createElement("button");summon.type="button";summon.className="cycle-summon pill";summon.textContent="Cheamă remorca · R";summon.hidden=!harvest;summon.onclick=()=>{if(!paused)harvest?.callTrailer();};action.after(summon);
   const clear = () => { keys.clear(); pointers.clear(); };
-  const perform = () => { if (!paused && harvest && mountedHeader === crop) harvest.action(); };
+  const perform = () => {
+    if (paused) return;
+    if (harvest && mountedHeader === requiredHeader) harvest.action();
+    if (delivery) delivery.action();
+  };
   const couple=()=>{if(!harvest||paused||Math.abs(harvest.speed)>=.2||harvest.lowered)return;if(mountedHeader){mountedHeader=null;}else{mountedHeader=chosenHeader;}};
   headerControls.querySelector<HTMLButtonElement>(".header-couple")?.addEventListener("click",couple);
   const pauseButton = host.querySelector<HTMLButtonElement>(".cycle-pause")!;
@@ -74,10 +79,16 @@ export function playFarmCycle(root: HTMLElement, job: Exclude<FarmCycleJob,"shut
     scenery+=`V430H0Z" fill="#b8a377" stroke="#385b3e" stroke-width="4"/>`;
     for(let x=8;x<end+10;x+=2.7){const gy=315+(delivery?.ground(x)??0)*16;scenery+=`<path d="M${x*16} ${gy+30}h17m12 25h9" stroke="#a38b62" stroke-width="2"/>`;}
     if(delivery){
+      // Rain follows the camera window, so the storm remains dense over a long route.
+      const rain=Array.from({length:58},(_,i)=>{const x=camera+(i*83+now*.14)%(viewport+80)-40;const y=(i*47+now*.19)%390-30;return `<path d="M${x} ${y}l-18 36" stroke="#b9d1da" stroke-width="2" opacity="${.18+(i%4)*.08}"/>`;}).join("");
+      const flash=Math.sin(now*.0019)>0.992?`<path d="M720 18l-26 82 35-1-37 87" stroke="#edf4ed" stroke-width="7" fill="none" opacity=".8"/>`:"";
+      scenery+=`<g pointer-events="none">${rain}${flash}</g>`;
       for(const from of [24,65,...(route>0?[100]:[])])for(let i=0;i<7;i++){
         const x=from+i*1.7,y=315+delivery.ground(x)*16;
         scenery+=`<path d="M${x*16-6} ${y+2}l2-7 7-4 8 6-2 5Z" fill="#899184" stroke="#4e6253" stroke-width="2"/><path d="M${x*16-2} ${y-5}l5-2" stroke="#cbd0b3" stroke-width="2"/>`;
       }
+      // A lit roadside shelter is the short check-in point for the storm run.
+      scenery+=`<g transform="translate(864 315)" stroke="#273b3d" stroke-width="3"><path d="M-36 0v-62h72V0" fill="#465b5b"/><path d="M-45-62h90l-13-22h-64Z" fill="#263a42"/><rect x="-9" y="-50" width="18" height="18" rx="3" fill="#ffe3a0" opacity="${delivery.strapsChecked?1:.55}"/><path d="M0-32v32"/></g>`;
       scenery+=`<g transform="translate(810 310)"><ellipse rx="45" ry="7" fill="#887958"/><path d="M-40-4q35-13 80-2" stroke="#8caaa0" stroke-width="7"/><path d="M-21-7h15m9 0h14" stroke="#d1e4d5" stroke-width="2"/></g>`;
     }
     if(harvest){
@@ -87,7 +98,7 @@ export function playFarmCycle(root: HTMLElement, job: Exclude<FarmCycleJob,"shut
         const x=(32+(i+.5)*(end-32)/harvest.cells.length)*16;
         const proximity=Math.max(0,Math.min(1,(harvest.cutterX*16+18-x)/22));
         const bend=harvest.lowered&&harvest.speed>0?-proximity*22:0;
-        const plant=crop==="corn"?`<path d="M0 0v-112m0 65q-18-9-20-28m20 13q22-6 24-28m-24 23q-17-8-19-24" stroke="#527e3d" stroke-width="3.5" fill="none"/><ellipse cx="5" cy="-52" rx="5" ry="12" fill="#e5b83e"/><path d="M0-110l-6-10m6 10 5-12" stroke="#c6a34e" stroke-width="2"/>`:crop==="sunflower"?`<path d="M0 0v-88m0 51q-18 0-15-15m15 7q20-1 16-17" stroke="#548446" stroke-width="3" fill="none"/><g transform="translate(0 -89)">${Array.from({length:9},(_,n)=>`<ellipse rx="4" ry="9" transform="rotate(${n*40}) translate(0 -9)" fill="#e9bd36" stroke="none"/>`).join('')}<circle r="7" fill="#69452b"/></g>`:`<path d="M0 0v-62m0 28-5-9m5 3 5-9" stroke="#b99640" stroke-width="2.5" fill="none"/><path d="M0-60v-15" stroke="#d7aa3d" stroke-width="3"/>${Array.from({length:5},(_,n)=>`<path d="M0 ${-56-n*4}l-5-4m5 4 5-4" stroke="#e9c360" stroke-width="2.4"/>`).join('')}`;
+        const plant=crop==="corn"?`<path d="M0 0v-112m0 65q-18-9-20-28m20 13q22-6 24-28m-24 23q-17-8-19-24" stroke="#527e3d" stroke-width="3.5" fill="none"/><ellipse cx="5" cy="-52" rx="5" ry="12" fill="#e5b83e"/><path d="M0-110l-6-10m6 10 5-12" stroke="#c6a34e" stroke-width="2"/>`:false?`<path d="M0 0v-88m0 51q-18 0-15-15m15 7q20-1 16-17" stroke="#548446" stroke-width="3" fill="none"/><g transform="translate(0 -89)">${Array.from({length:9},(_,n)=>`<ellipse rx="4" ry="9" transform="rotate(${n*40}) translate(0 -9)" fill="#e9bd36" stroke="none"/>`).join('')}<circle r="7" fill="#69452b"/></g>`:`<path d="M0 0v-62m0 28-5-9m5 3 5-9" stroke="#b99640" stroke-width="2.5" fill="none"/><path d="M0-60v-15" stroke="#d7aa3d" stroke-width="3"/>${Array.from({length:5},(_,n)=>`<path d="M0 ${-56-n*4}l-5-4m5 4 5-4" stroke="#e9c360" stroke-width="2.4"/>`).join('')}`;
         scenery+=cut?`<path d="M${x} 314v-8m-3 5h6" stroke="#a78144" stroke-width="2"/>`:`<g transform="translate(${x} 315) rotate(${bend})">${plant}</g>`;
       });
     }else{
@@ -96,9 +107,10 @@ export function playFarmCycle(root: HTMLElement, job: Exclude<FarmCycleJob,"shut
     }
     const tilt = delivery ? Math.atan((delivery.ground(sim.x+.6)-delivery.ground(sim.x-.6))/1.2)*180/Math.PI : 0;
     const cargo = delivery ? Array.from({length:delivery.remaining},(_,i)=>`<rect x="${-82+(i%3)*19}" y="${-40-Math.floor(i/3)*17}" width="17" height="16" rx="3" fill="#e6c47d"/>`).join("") : "";
-    const cutting=!!harvest&&harvest.cutterX>=32&&harvest.cutterX<=harvest.end+1&&harvest.lowered&&mountedHeader===crop&&!harvest.unloading&&harvest.tank<harvest.capacity-.001&&sim.speed>.05;
+    const cutting=!!harvest&&harvest.cutterX>=32&&harvest.cutterX<=harvest.end+1&&harvest.lowered&&mountedHeader===requiredHeader&&!harvest.unloading&&harvest.tank<harvest.capacity-.001&&sim.speed>.05;
     if(cutting&&!paused)reelRotation+=dt*220;
-    const vehicle=harvest?combineArt(mountedHeader,!harvest.lowered,cutting?reelRotation:sim.x*45,{fill:harvest.tank/harvest.capacity,auger:harvest.augerOpen,working:cutting,wheelRotation:sim.x*45}):`<path d="M-24-36h55v21H-30Z" fill="#d47c51"/><path d="M-15-36v-31h28v31" fill="#91c3b1"/><path d="M-35-8h-17"/><path d="M-91-27h48v18h-48Z" fill="#659262"/>${cargo}`;
+    const headlights=delivery?.lightsOn?`<path d="M31-29l80-23v44Z" fill="#fff0ad" opacity=".32" stroke="none"/><circle cx="30" cy="-27" r="4" fill="#fff5bd" stroke="none"/>`:"";
+    const vehicle=harvest?combineArt(mountedHeader,!harvest.lowered,cutting?reelRotation:sim.x*45,{fill:harvest.tank/harvest.capacity,auger:harvest.augerOpen,working:cutting,wheelRotation:sim.x*45}):`${headlights}<path d="M-24-36h55v21H-30Z" fill="#d47c51"/><path d="M-15-36v-31h28v31" fill="#91c3b1"/><path d="M-35-8h-17"/><path d="M-91-27h48v18h-48Z" fill="#659262"/>${cargo}`;
     const dust=Math.abs(sim.speed)>1?Array.from({length:5},(_,i)=>`<circle cx="${sim.x*16-48-i*12}" cy="${y-5-((now*.025+i*7)%23)}" r="${3+i}" fill="#dfc893" opacity="${.5-i*.08}"/>`).join(""):"";
     const intake=cutting?Array.from({length:9},(_,i)=>{const t=(now/600+i/9)%1;return `<path d="M${sim.x*16+101-t*38} ${y-37+t*19}l${-6+t*3} ${-7+t*5}" stroke="${crop==="corn"?'#8da24b':'#dbb44c'}" stroke-width="2.5" opacity="${1-t}"/>`;}).join(''):'';
     const straw=cutting?Array.from({length:14},(_,i)=>{const t=(now/850+i*.071)%1;return `<path d="M${sim.x*16-77-t*43} ${y-34+t*t*35}l-5 2" stroke="#d4b45d" stroke-width="2" opacity="${1-t*.65}"/>`;}).join(""):"";
@@ -112,15 +124,20 @@ export function playFarmCycle(root: HTMLElement, job: Exclude<FarmCycleJob,"shut
       action.textContent=harvest.canUnload?"Descarcă · E":harvest.lowered?"Ridică · E":"Coboară · E";
       const headerSelect=headerControls.querySelector<HTMLSelectElement>("select")!,headerButton=headerControls.querySelector<HTMLButtonElement>("button")!;
       headerSelect.disabled=!!mountedHeader;headerButton.disabled=paused||Math.abs(harvest.speed)>=.2||harvest.lowered;headerButton.textContent=mountedHeader?"Demontează · H":"Montează · H";
-      headerControls.querySelector("span")!.textContent=mountedHeader===crop?"✓ Heder potrivit":mountedHeader?"Heder nepotrivit pentru cultură":"Alege și montează hederul potrivit";
-      action.disabled=paused||harvest.unloading||mountedHeader!==crop;
+      headerControls.querySelector("span")!.textContent=mountedHeader===requiredHeader?"✓ Heder potrivit":mountedHeader?"Heder nepotrivit pentru cultură":"Alege și montează hederul potrivit";
+      action.disabled=paused||harvest.unloading||mountedHeader!==requiredHeader;
       if(harvest.unloading){task.textContent="Descărcare în remorcă";action.textContent="Se descarcă buncărul…";}
-      if(mountedHeader!==crop){task.textContent=mountedHeader?"Schimbă hederul pentru această cultură":"Montează hederul înainte de recoltare";advice.textContent=`Oprește combina și montează ${HEADERS.find(h=>h.id===crop)!.name.toLowerCase()}.`;}
+      if(mountedHeader!==requiredHeader){task.textContent=mountedHeader?"Schimbă hederul pentru această cultură":"Montează hederul înainte de recoltare";advice.textContent=`Oprește combina și montează ${HEADERS.find(h=>h.id===requiredHeader)!.name.toLowerCase()}.`;}
       host.querySelector(".cycle-count")!.textContent=`${Math.round(harvest.progress*100)}% · Buncăr ${harvest.tank.toFixed(1)}/${harvest.capacity}`;
     }else{
-      task.textContent=sim.x>=end-7?"Oprește la moară pentru vânzare":delivery!.rough?"Denivelări · frânează pentru a păstra grânele":"Du recolta la moară";
-      advice.textContent="Pe porțiunile dificile păstrează sub 16 km/h. Fiecare sac livrat valorează 45 de monede.";
-      action.hidden=true;host.querySelector(".cycle-count")!.textContent=`${delivery!.remaining}/${loaded} saci · ${delivery!.remaining*GRAIN_PRICE} monede`;
+      const d=delivery!;
+      const needsLights=!d.lightsOn&&d.x<5&&Math.abs(d.speed)<.25;
+      const needsStraps=!d.strapsChecked&&d.atShelter;
+      task.textContent=sim.x>=end-7?"Oprește la moară pentru vânzare":needsLights?"Aprinde farurile înainte de furtună":needsStraps?"Verifică chingile la adăpost":d.gust>.72?"Rafală laterală · încetinește":d.rough?"Denivelări · frânează pentru a păstra grânele":"Du recolta prin furtună";
+      advice.textContent="E: faruri la plecare, apoi oprește la adăpost pentru chingi. Rafalele și denivelările cer viteză mică.";
+      action.hidden=!(needsLights||needsStraps);action.disabled=paused;
+      action.textContent=needsLights?"Aprinde farurile · E":"Verifică chingile · E";
+      host.querySelector(".cycle-count")!.textContent=`${d.remaining}/${loaded} saci · ${d.remaining*GRAIN_PRICE} monede · ${d.lightsOn?"faruri ✓":"faruri"} · ${d.strapsChecked?"chingă ✓":"chingă"}`;
     }
     host.querySelector(".cycle-speed")!.textContent=`${Math.round(Math.abs(sim.speed)*3.6)} km/h`;
     if(sim.finished&&!attempted){attempted=true;paid=save(delivery?.remaining??0);}

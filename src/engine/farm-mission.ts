@@ -13,15 +13,17 @@ export function farmGround(x: number) {
 
 /** One complete playable furrow. Progress comes only from the plough's swept ground contact. */
 export class FarmMission {
-  readonly contract;
+  readonly contract: { id:string; title:string; tool:"plough"|"disc"|"seeder"|"mower"|"rake"|"baler"; model:"t18"|"t40"; end:number; first:number; replay:number; maxSpeed:number; story:string; outcome:string };
   readonly plot;
-  constructor(readonly contractIndex = 0, quickStart = false, readonly fieldActivity = false, approach = false, readonly hayJob?:HayJob | "harvest") {
+  constructor(readonly contractIndex = 0, quickStart = false, readonly fieldActivity = false, approach = false, readonly hayJob?:HayJob | "harvest", tractorModel?: "t18" | "t40", readonly toolSize?: "t18" | "t40") {
     const hay = hayJob && hayJob!=="harvest" ? HAY_JOBS.find(item=>item.id===hayJob)! : null;
     this.contract = hayJob==="harvest" ? {...FARM_CONTRACTS[0],id:"farm-harvest",title:"Seceratul recoltei",tool:"seeder" as const,first:0,replay:0,outcome:"Recolta este secerată. Adu tractorul și remorca."} : hay ? {...FARM_CONTRACTS[0],id:`hay-${hay.id}`,title:hay.title,tool:hay.id,first:hay.reward,replay:hay.reward,outcome:"Lucrarea este gata. Continuă misiunea de fân."} : (FARM_CONTRACTS[contractIndex] ?? FARM_CONTRACTS[0]);
+    if (tractorModel && !hayJob && contractIndex < 3) this.contract = { ...this.contract, model: tractorModel };
     const end = contractIndex < 3 ? 64 : 100;
     this.plot = { ...FARM_PLOT, parkedPlough:fieldActivity&&contractIndex===1?10:fieldActivity&&contractIndex===2?8:FARM_PLOT.parkedPlough, end, parking: end + 8, cells: Math.round((end - FARM_PLOT.start) * 4) };
     this.soil = Array<boolean>(this.plot.cells).fill(false);
-    this.strips=Array.from({length:fieldActivity?(contractIndex<3?3:5):1},()=>Array<boolean>(this.plot.cells).fill(false));
+    const passes = contractIndex < 3 ? (!hayJob&&toolSize==="t40"?2:3) : 5;
+    this.strips=Array.from({length:fieldActivity?passes:1},()=>Array<boolean>(this.plot.cells).fill(false));
     this.harvestDirections=this.strips.map(row=>row.map(()=>0));
     this.soil=this.strips[0];
     this.stripEvents=this.strips.map(()=>new Set<number>());this.eventsDone=this.stripEvents[0];
@@ -36,8 +38,12 @@ export class FarmMission {
   attached = false;
   raised = true;
   powered = false;
+  ploughFacing = 1;
+  get reversiblePlough(){return !this.hayJob && this.contract.tool === "plough" && (this.toolSize ?? (this.contractIndex < 3 ? "t18" : "t40")) === "t40";}
+  get needsPloughTurn(){return this.reversiblePlough && this.ploughFacing !== this.facing;}
+  turnPlough(){if(!this.reversiblePlough || !this.attached || !this.raised || !this.fieldEntered || this.returning || this.stage === "finished")return false;this.ploughFacing *= -1;return true;}
   get requiresPower(){return this.hayJob === "harvest" || this.contract.tool === "seeder" || this.contract.tool === "mower" || this.contract.tool === "rake" || this.contract.tool === "baler";}
-  get working(){return this.attached && !this.raised && (!this.requiresPower || this.powered);}
+  get working(){return this.attached && !this.raised && !this.needsPloughTurn && (!this.requiresPower || this.powered);}
   togglePower(){if(!this.attached || !this.requiresPower || this.returning || this.stage === "finished")return false;this.powered=!this.powered;return true;}
   toggleLift(){if(!this.attached || !this.fieldEntered || this.returning || this.stage === "finished" || !this.gateOpen || (this.raised && !this.canLower))return false;this.raised=!this.raised;this.stage=this.raised?"drive":"work";return true;}
   gateOpen = false;
@@ -72,16 +78,13 @@ export class FarmMission {
     this.facing=this.atHeadland?(this.x>this.plot.end-2?-1:1):-this.facing;this.stage="drive";return true;
   }
   get canFinish(){return this.fieldActivity&&this.fieldEntered&&!this.handedIn&&this.progress===1&&this.raised&&Math.abs(this.speed)<.25;}
-  get events() {
-    if(this.hayJob)return [];
-    if(this.contractIndex===1)return [];
-    if(this.fieldActivity&&this.strip%2===1&&this.contract.tool!=="seeder")return [];
-    if (this.contract.tool === "disc") return this.contractIndex < 3 ? [{x: 47, kind: "stone" as const}] : [{x: 47, kind: "stone" as const}, {x: 73, kind: "stone" as const}, {x: 89, kind: "stone" as const}];
-    if (this.contract.tool === "seeder") return this.contractIndex < 3 ? [{x: 49, kind: "refill" as const}] : [{x: 53, kind: "refill" as const}, {x: 78, kind: "refill" as const}];
-    return this.contractIndex >= 3 ? [{x: 57, kind: "root" as const}, {x: 83, kind: "root" as const}] : [];
+  get events(): {x:number;kind:"stone"|"root"|"refill"}[] {
+    return [];
   }
+  frontLoaderDown = false;
+  get stoneFrontX() { return this.x + this.facing * 1.2; }
   get pendingEvent() { const pending=this.events.filter((_,i)=>!this.eventsDone.has(i));return (this.facing>0?pending[0]:pending[pending.length-1])??null; }
-  get canService() { const e=this.pendingEvent; return this.fieldEntered && !!e && this.attached && this.gateOpen && this.raised && Math.abs(this.contactX-e.x)<1.1 && Math.abs(this.speed)<.2; }
+  get canService() { const e=this.pendingEvent; return this.fieldEntered && !!e && this.attached && this.gateOpen && this.raised && this.frontLoaderDown && Math.abs(this.stoneFrontX-e.x)<1.1 && Math.abs(this.speed)<.2; }
   get qualityBonus() { return this.stage === "finished" && !this.mistakes.size ? 50 : 0; }
   get seedLevel() {
     if(this.contract.tool!=="seeder")return 1;
@@ -98,7 +101,7 @@ export class FarmMission {
   get contactX() { return this.x - this.facing*this.plot.contactOffset; }
   get canCouple() { return !this.attached && Math.abs(this.x - this.plot.parkedPlough) < .55 && Math.abs(this.speed) < .35; }
   get canOpenGate() { return this.attached && !this.gateOpen && this.x >= this.plot.gate - 7 && this.x <= this.plot.gate - 5.5 && Math.abs(this.speed) < .35; }
-  get canLower() { return this.fieldEntered && this.attached && this.gateOpen && (this.fieldActivity||this.x >= this.plot.start + .7 && this.contactX <= this.plot.end + .3); }
+  get canLower() { return this.fieldEntered && this.attached && this.gateOpen && !this.needsPloughTurn && (this.fieldActivity||this.x >= this.plot.start + .7 && this.contactX <= this.plot.end + .3); }
   get actionEnabled() { if(this.returning)return this.canUncouple;return this.canBeginField || this.canFinish || this.canService || (this.stage === "couple" ? this.canCouple : this.stage === "gate" ? this.canOpenGate : this.stage === "lift" || (this.fieldActivity||this.stage !== "park") && this.stage !== "finished" && (!this.raised || this.canLower)); }
 
   action() {
@@ -141,7 +144,7 @@ export class FarmMission {
       else if(this.hayJob!=="harvest"&&this.x<=this.plot.parkedPlough){this.x=this.plot.parkedPlough;this.speed=0;}
     }
     const event = this.fieldEntered?this.pendingEvent:null;
-    const eventContact=event?event.x+this.facing*this.plot.contactOffset:0;
+    const eventContact=event?event.x-this.facing*1.2:0;
     if(event && (this.facing>0?this.x>eventContact&&before<=eventContact:this.x<eventContact&&before>=eventContact)) {
       this.x=eventContact;
       this.speed=0;

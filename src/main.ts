@@ -1,6 +1,6 @@
 import { retireDrawings } from './game/retire-drawings';
 import { buyFarmEquipment } from "./engine/farm-contracts";
-import { completeHay, deliverHay, depositReplayBales } from "./engine/hay";
+import { completeHay, deliverHay, depositReplayBales, sellHayBales } from "./engine/hay";
 import { markFarmHarvest, completeHarvestTransport, depositReplayHarvest, sellFarmDelivery, buySeeds, CROPS, type CropId } from "./engine/farm-cycle";
 import { cargoTrailer } from "./engine/trailer";
 import { sameDrawing } from "./game/drawing-equality";
@@ -25,7 +25,7 @@ import { type CardInfo, canShareFiles, cardBlob, drawCard, shareCard } from "./g
 import { load, save } from "./game/store";
 
 import { MISSIONS, TEST_TRACK } from "./engine/missions";
-import { chapterForMission, chapterProgress, missionUnlocked } from "./engine/chapters";
+import { chapterForMission, chapterProgress, missionUnlocked, developmentMissionAccess } from "./engine/chapters";
 import { missionReadiness } from "./engine/mission-readiness";
 import { raceScore } from "./engine/race-score";
 import { incidentNotice } from "./game/incident-notice";
@@ -226,6 +226,7 @@ const workshop = new Workshop($("workshop"), workshopData, {
   replayHarvest: (plot,crop)=>workshopTransaction(()=>depositReplayHarvest(workshopData,plot,crop)),
   markHarvest: plot=>workshopTransaction(()=>markFarmHarvest(workshopData,plot)),
   deliverHay: () => workshopTransaction(()=>deliverHay(workshopData)),
+  sellHayBales: () => workshopTransaction(()=>sellHayBales(workshopData)),
   replayHay: bales => workshopTransaction(()=>depositReplayBales(workshopData,bales)),
   deliverFarm: (loaded,delivered,crop)=>workshopTransaction(()=>sellFarmDelivery(workshopData,loaded,delivered,crop)),
   repair: (car, kind) => {
@@ -442,7 +443,7 @@ function startDrive() {
   persistDamage();
   sound.wake();
   doodle = pad.doodle;
-  if (!practice && MISSIONS.some(m => m.course.id === course.id)) {
+  if (!developmentMissionAccess && !practice && MISSIONS.some(m => m.course.id === course.id)) {
     const issues = missionReadiness(course, doodle, workshopData.setup, workshopData.engineLevel);
     if (issues.length) { toast(issues[0]); return; }
   }

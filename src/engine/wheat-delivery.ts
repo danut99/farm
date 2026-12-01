@@ -10,7 +10,8 @@ export function deliveryGround(x:number):number {
 }
 export const WHEAT_COURSE:Course={
   id:'wheat-to-mill',name:'Grâul pentru moară',blurb:'Din hambarul Marei, peste pârâu, până la moară.',
-  theme:{...FIRST_JOURNEY.theme},gravity:22,friction:.8,
+  theme:{...FIRST_JOURNEY.theme,sky:'#252c4c',far:'#3c4268',ground:'#4a786b',sun:'#fff0b9',night:true},gravity:22,friction:.8,
+  weather:{rain:.65,wind:-.55,gust:.3},
   ground:[Array.from({length:681},(_,i)=>({x:i*.25-15,y:deliveryGround(i*.25-15)}))],
   props:[],finishX:140,killY:40,stars:[90,150],
   landmarks:[{type:'mill',x:140},{type:'creek',x:53,y:0,w:7},
@@ -20,8 +21,10 @@ export const WHEAT_COURSE:Course={
 export interface WheatBag { offset:number; velocity:number; bounce:number; vertical:number; droppedX:number|null; fall:number }
 export class WheatDelivery {
   x=8; speed=0; phase:'load'|'drive'|'unload'|'finished'='load';
+  weatherTime=0;
+  get gust(){const weather=WHEAT_COURSE.weather!;return weather.wind+(weather.gust??0)*Math.sin(this.weatherTime*1.7);}
   bags:WheatBag[]=[]; timer=0; notice=''; noticeTime=0;
-  constructor(readonly capacity=6){}
+  constructor(readonly capacity=3){}
   get onboard(){return this.bags.filter(b=>b.droppedX===null).length;}
   get stopped(){return Math.abs(this.speed)<.25;}
   get nearby(){return this.bags.find(b=>b.droppedX!==null&&Math.abs(b.droppedX-this.x)<3);}
@@ -38,6 +41,7 @@ export class WheatDelivery {
     while(remaining>0){const h=Math.min(1/120,remaining);this.tick(h,Math.sign(input),brake);remaining-=h;}
   }
   private tick(dt:number,input:number,brake:boolean){
+    this.weatherTime+=dt;
     this.noticeTime=Math.max(0,this.noticeTime-dt);
     for(const b of this.bags)if(b.droppedX!==null)b.fall=Math.min(1,b.fall+dt*2);
     if(this.phase==='finished')return;
@@ -48,7 +52,7 @@ export class WheatDelivery {
     }
     const old=this.speed,eps=.12,slope=(deliveryGround(this.x+eps)-deliveryGround(this.x-eps))/(2*eps);
     const curvature=(deliveryGround(this.x+eps)-2*deliveryGround(this.x)+deliveryGround(this.x-eps))/(eps*eps);
-    const acceleration=input*3.2+slope*5-this.speed*.12;
+    const acceleration=input*3.2+slope*5-this.speed*.12+this.gust;
     this.speed+=acceleration*dt;
     if(brake||input===0){const drag=(brake?9:1.5)*dt;this.speed=Math.sign(this.speed)*Math.max(0,Math.abs(this.speed)-drag);}
     this.speed=Math.max(-5,Math.min(13,this.speed));
@@ -58,7 +62,7 @@ export class WheatDelivery {
       if(b.droppedX!==null)continue;
       b.vertical+=(shock*(2.5+i*.12)-18-b.bounce*16)*dt;
       b.bounce+=b.vertical*dt;if(b.bounce<0){b.bounce=0;b.vertical=0;}
-      b.velocity+=(-((this.speed-old)/dt)*.28+slope*3-b.offset*3-b.velocity*2.2)*dt;
+      b.velocity+=(-((this.speed-old)/dt)*.28+slope*3-b.offset*3-b.velocity*2.2+this.gust*.7*Math.min(1,Math.abs(this.speed)/2))*dt;
       b.offset+=b.velocity*dt;
       if(b.bounce>.4){b.offset-=Math.sign(this.speed||1)*dt*(b.bounce*2);}
       if(Math.abs(b.offset)>1.1||b.bounce>1.1){b.droppedX=this.x-1.7;b.fall=0;this.notice='Un sac a căzut! Oprește lângă el și recuperează-l cu E.';this.noticeTime=4;}

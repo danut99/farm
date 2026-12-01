@@ -22,10 +22,10 @@ export class FarmWorldView{
  private field=false;
  private presentation={finishFlag:false,distanceSigns:false,sceneryExclusion:[] as {x:number;w:number}[]};
  constructor(canvas:HTMLCanvasElement,private index:number){this.presentation.sceneryExclusion=this.roadExclusion();this.view=new WorldView(canvas,this.presentation);this.view.setCourse(farmCourse(index));}
- private roadExclusion(){return [...(this.index<3?[{x:-12,w:26}]:[]),{x:farmEntrance(this.index)-3,w:100}];}
+ private roadExclusion(){return [{x:-50,w:farmEntrance(this.index)+200}];}
  resize(){this.view.resize();}
  draw(field:boolean,camera:number,viewWidth:number,zoom:number,ground:number,dt:number,elevation=0,fieldBack=ground){
-  if(field!==this.field){this.field=field;this.presentation.sceneryExclusion=field?[{x:24,w:(this.index<3?64:100)-16}]:this.roadExclusion();this.view.setCourse(farmCourse(this.index,field));}
+  if(field!==this.field){this.field=field;this.presentation.sceneryExclusion=field?[{x:-50,w:250}]:this.roadExclusion();this.view.setCourse(farmCourse(this.index,field));}
   if(this.view.course.farmLandscape)this.view.course.farmLandscape.rise=field?(ground-fieldBack)/32+5:6.6;
   const v=this.view;v.ppm=32*zoom;v.cam.x=(camera+viewWidth/2)/32;v.cam.y=elevation/32;v.anchor=ground*zoom/Math.max(1,v.h);v.draw(null,dt);
   if(field)return;

@@ -2,15 +2,19 @@ import { WheatDelivery, WHEAT_COURSE, deliveryGround } from '../engine/wheat-del
 import { WorldView } from './render';
 import { drawFarmBarn } from './farm-buildings';
 import { CROP_SALE_PRICE, CROPS, type CropId } from '../engine/farm-cycle';
+import { pickupSticker, type PickupSticker } from './pickup-stickers';
 
 export function wheatSack(x:number,y:number,angle=0,crop:CropId="wheat"){return `<g transform="translate(${x} ${y}) rotate(${angle})" stroke="#55412b" stroke-width="2"><path d="M-11-31l2-8h14l3 8q13 19 9 27q-17 9-34 0q-5-12 6-27Z" fill="${crop==='corn'?'#e4c765':crop==='sunflower'?'#c1b180':'#dbc189'}"/><path d="M-10-31h19M-3-23v17m0-13l-5-4m5 9l6-5m-6 11l-6-4" fill="none"/><path d="M-7-37h12" stroke="#9c6b38"/></g>`;}
 /** Bed behind the cab, two visible wheels, paper outline: the same ink language as drawn cars. */
-export function pickupArt(wheel:number,cargo=''){
+export type PickupOptions={extended:boolean;color:'coral'|'blue'|'green';sticker:PickupSticker;stickerX?:number;stickerY?:number;stickerAngle?:number;stickerScale?:number};
+export function pickupArt(wheel:number,cargo='',options?:PickupOptions){
+  const body=options?.color==='blue'?'#65a8be':options?.color==='green'?'#78a96c':'#ef7950';
+  const sticker=options?.sticker&&options.sticker!=='none'?`<g class="pickup-sticker-art" transform="translate(${options.stickerX??33} ${options.stickerY??-49}) rotate(${options.stickerAngle??0}) scale(${options.stickerScale??1}) translate(-18 -13)">${pickupSticker(options.sticker)}</g>`:'';
   const tyre=(x:number)=>`<g transform="translate(${x} -21)"><circle r="24" fill="#17150f" stroke="#fbf6ea" stroke-width="4"/><g transform="rotate(${wheel})" fill="#fbf6ea" stroke="#17150f" stroke-width="3"><circle r="14"/><path d="M0-14v28M-14 0h28"/><circle r="5" fill="#ef7950"/></g></g>`;
-  return `<g stroke="#17150f" stroke-width="3" stroke-linejoin="round"><path d="M-113-31v-42H-3v-46h59l26 45 56 8 6 35H-113Z" fill="#ef7950" stroke="#fbf6ea" stroke-width="10"/><path d="M-113-31v-42H-3v-46h59l26 45 56 8 6 35H-113Z" fill="#ef7950"/><path d="M8-109h40l20 34H8Z" fill="#acd5cf"/><path d="M-3-73v42M74-74v43M8-61h12" fill="none"/><path d="M125-63h17v14h-17Z" fill="#ffe198"/>${cargo}<path d="M-113-61H-4v29h-109Z" fill="#df6546"/><path d="M-105-51h94M-105-41h94" stroke="#ef9c6d" stroke-width="2"/><path d="M-118-30h17M129-30h18" stroke="#fbf6ea" stroke-width="8"/>${tyre(-75)}${tyre(100)}</g>`;
+  return `<g stroke="#17150f" stroke-width="3" stroke-linejoin="round"><path d="M-113-31v-42H-3v-46h59l26 45 56 8 6 35H-113Z" fill="${body}" stroke="#fbf6ea" stroke-width="10"/><path d="M-113-31v-42H-3v-46h59l26 45 56 8 6 35H-113Z" fill="${body}"/><path d="M8-109h40l20 34H8Z" fill="#acd5cf"/><path d="M-3-73v42M74-74v43M8-61h12" fill="none"/><path d="M125-63h17v14h-17Z" fill="#ffe198"/>${cargo}<path d="M-113-61H-4v29h-109Z" fill="${body}"/><path d="M-105-51h94M-105-41h94" stroke="#fff6dd" opacity=".45" stroke-width="2"/>${options?.extended?'<path d="M-113-61v-18h109v18M-113-71H-4" fill="none" stroke="#614c34" stroke-width="4"/>':''}${sticker}<path d="M-118-30h17M129-30h18" stroke="#fbf6ea" stroke-width="8"/>${tyre(-75)}${tyre(100)}</g>`;
 }
 
-export function playWheatDelivery(root:HTMLElement,capacity:number,back:()=>void,save:(delivered:number)=>boolean,practice=false,crop:CropId="wheat"){
+export function playWheatDelivery(root:HTMLElement,capacity:number,back:()=>void,save:(delivered:number)=>boolean,practice=false,crop:CropId="wheat",options?:PickupOptions){
   const cropName=CROPS.find(c=>c.id===crop)!.name;
   const sack=(x:number,y:number,angle=0)=>wheatSack(x,y,angle,crop);
   let sim=new WheatDelivery(capacity),paused=false,frame=0,last:number|undefined,closed=false,saved=false,attempted=false;
@@ -47,16 +51,16 @@ export function playWheatDelivery(root:HTMLElement,capacity:number,back:()=>void
     ctx.beginPath();ctx.moveTo(52,-.8);ctx.lineTo(61,-.8);for(let x=52;x<=61;x+=1.5){ctx.moveTo(x,-1);ctx.lineTo(x,0);}ctx.stroke();
     const truckScale=ppm/47;
     const delivered=sim.phase==='unload'||sim.phase==='finished'?Math.min(sim.onboard,Math.floor(sim.timer/2.5*sim.onboard)):0;
-    const sacks=sim.bags.filter(b=>b.droppedX===null).map((b,i)=>i<delivered?'':sack(-89+i%3*29+b.offset*47,-61-Math.floor(i/3)*32-b.bounce*47-(sim.phase==='load'?Math.max(0,1-(sim.timer-(i+1)*.45)/.4)*50:0),b.offset*12)).join('');
+    const sacks=sim.bags.map((b,i)=>b.droppedX!==null||i<delivered?'':sack(-91+(i%3)*32+Math.max(-12,Math.min(12,b.offset*18)),-52-Math.floor(i/3)*25-Math.min(32,b.bounce*32)-(sim.phase==='load'?Math.max(0,1-(sim.timer-(i+1)*.45)/.4)*50:0),Math.max(-8,Math.min(8,b.offset*8)))).join('');
     const dropped=sim.bags.filter(b=>b.droppedX!==null).map(b=>{const x=b.droppedX!*ppm,y=deliveryGround(b.droppedX!)*ppm-(1-b.fall)*1.5*ppm;return `<g transform="translate(${x} ${y}) scale(${truckScale})">${sack(0,0,15)}</g>`;}).join('');
     const stack=Array.from({length:delivered},(_,i)=>`<g transform="translate(${137*ppm+i%3*23*truckScale} ${-Math.floor(i/3)*33*truckScale}) scale(${truckScale})">${sack(0,0)}</g>`).join('');
     svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-    svg.innerHTML=`<g transform="translate(${ox} ${oy})">${dropped}${stack}<g transform="translate(${sim.x*ppm} ${elevation*ppm}) rotate(${angle*180/Math.PI}) scale(${truckScale})">${pickupArt(sim.x*47/24*180/Math.PI,sacks)}</g></g>`;
+    svg.innerHTML=`<g transform="translate(${ox} ${oy})">${dropped}${stack}<g transform="translate(${sim.x*ppm} ${elevation*ppm}) rotate(${angle*180/Math.PI}) scale(${truckScale})"><path d="M140-60l190-55v105Z" fill="#fff0ad" opacity=".28"/>${pickupArt(sim.x*47/24*180/Math.PI,sacks,options)}</g></g>`;
 
     const task=sim.phase==='load'?`Încarcă ${cropName.toLocaleLowerCase("ro")} la hambar`:sim.phase==='unload'?'Descărcăm sacii la moară':sim.phase==='finished'?'Livrare încheiată':`Moară → ${Math.max(0,Math.round(140-sim.x))} m`;
     host.querySelector('.wheat-status')!.textContent=`${task} · ${cropName} · ${sim.onboard}/${capacity} saci${practice?' · Probă':''}`;
     const nearest=sim.bags.filter(b=>b.droppedX!==null).sort((a,b)=>Math.abs(a.droppedX!-sim.x)-Math.abs(b.droppedX!-sim.x))[0];
-    host.querySelector('.wheat-notice')!.textContent=sim.noticeTime>0?sim.notice:sim.phase==='drive'&&sim.onboard===0&&nearest?`Recupereaz\u0103 sacii ${nearest.droppedX!<sim.x?'\u2190':'\u2192'} \u00b7 ${Math.round(Math.abs(nearest.droppedX!-sim.x))} m`:'';
+    host.querySelector('.wheat-notice')!.textContent=sim.noticeTime>0?sim.notice:sim.phase==='drive'&&sim.onboard===0&&nearest?`Recupereaz\u0103 sacii ${nearest.droppedX!<sim.x?'\u2190':'\u2192'} \u00b7 ${Math.round(Math.abs(nearest.droppedX!-sim.x))} m`:sim.phase==='drive'&&sim.gust<-.7?'Rafală de vânt · încetinește și protejează sacii':'';
     const label=sim.phase==='load'?(sim.timer?'Se încarcă…':'Încarcă sacii · E'):sim.nearby?'Recuperează sacul · E':sim.x>133?'Descarcă la moară · E':'Condu cu grijă';
     const button=host.querySelector<HTMLButtonElement>('[data-action]')!;button.textContent=label;button.disabled=paused||!sim.canAct||sim.phase==='load'&&sim.timer>0;
     host.querySelector('.wheat-prompt')!.textContent=sim.canAct&&!paused?label:sim.nearby&&!sim.stopped?'Oprește pentru a recupera sacul':'';

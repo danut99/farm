@@ -5,6 +5,15 @@ import { loadWorkshop, saveWorkshop } from "../src/game/garage";
 import { completeFarmContract } from "../src/game/economy";
 import { bankHarvest, sellFarmDelivery, buySeeds } from "../src/engine/farm-cycle";
 afterEach(()=>vi.unstubAllGlobals());
+it("requires separate purchases for the large tractor and implements",()=>{
+ vi.stubGlobal("localStorage",{getItem:()=>null});const data=loadWorkshop();
+ const ids=["t40","wide-plough","wide-disc","wide-seeder"];
+ for(const id of ids)expect(farmOwned(data,id)).toBe(false);
+ expect(buyFarmEquipment(data,"t40")).toBe(false);
+ data.coins=1350;
+ for(const id of ids){expect(buyFarmEquipment(data,id)).toBe(true);expect(farmOwned(data,id)).toBe(true);}
+ expect(data.coins).toBe(0);
+});
 it("starts with the agricultural fleet and earns only when selling a completed harvest",()=>{
  const storage=new Map<string,string>();vi.stubGlobal("localStorage",{getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,v)});
  const data=loadWorkshop();data.coins=0;

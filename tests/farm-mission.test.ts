@@ -3,6 +3,26 @@ import { FARM_PLOT, FarmMission, hardSoil } from "../src/engine/farm-mission";
 import { completeFarmContract } from "../src/game/economy";
 import { loadWorkshop } from "../src/game/garage";
 
+it("keeps the small implement and its passes with either tractor", () => {
+  for (const index of [0, 1, 2]) {
+    const regular = new FarmMission(index, false, true, true);
+    const large = new FarmMission(index, false, true, true, undefined, "t40");
+    expect(large.contract.model).toBe("t40");
+    expect(large.contract.tool).toBe(regular.contract.tool);
+    expect(large.plot).toEqual(regular.plot);
+    expect(regular.strips).toHaveLength(3);
+    expect(large.strips).toHaveLength(3);
+    expect(large.strips[0]).toHaveLength(regular.strips[0].length);
+    regular.strips[0].fill(true);
+    large.strips[0].fill(true);
+    expect(regular.progress).toBeCloseTo(1 / 3);
+    expect(large.progress).toBeCloseTo(1 / 3);
+    large.strips[1].fill(true);
+    large.strips[2].fill(true);
+    expect(large.progress).toBe(1);
+  }
+});
+
 function advance(sim: FarmMission, input: number, until: () => boolean, seconds = 60) {
   for (let i = 0; i < seconds * 60 && !until(); i++) sim.step(1/60,input);
   expect(until()).toBe(true);

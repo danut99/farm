@@ -2,9 +2,10 @@ import type { WorkshopSave } from "../game/garage";
 export type CropStage = "empty" | "ploughed" | "cultivated" | "growing" | "ready";
 export type CropId = "wheat" | "corn" | "sunflower";
 export const CROPS: { id: CropId; name: string; price: number; growthMs: number; color: string }[] = [
-  { id: "wheat", name: "Grâu", price: 0, growthMs: 5 * 60_000, color: "#d5ad48" },
-  { id: "corn", name: "Porumb", price: 90, growthMs: 8 * 60_000, color: "#609a50" },
-  { id: "sunflower", name: "Floarea-soarelui", price: 110, growthMs: 10 * 60_000, color: "#e7bb35" },
+  { id: "wheat", name: "Grâu", price: 0, growthMs: 0, color: "#d5ad48" },
+  { id: "corn", name: "Porumb", price: 90, growthMs: 0, color: "#609a50" },
+  // Keep the old save key so existing crops, seeds and stock remain available.
+  { id: "sunflower", name: "Orz", price: 110, growthMs: 0, color: "#cba751" },
 ];
 export interface FarmCycle { small: CropStage; large: CropStage; grain: number; stock: Record<CropId, number>; deliveries: number; seeds: Record<CropId, number>; crops: Record<"small" | "large", CropId>; readyAt: Record<"small" | "large", number> }
 export function cleanFarmCycle(raw: unknown): FarmCycle {
@@ -23,7 +24,9 @@ export function cleanFarmCycle(raw: unknown): FarmCycle {
 }
 export function farmCycle(s: WorkshopSave) {
   const c = s.farmCycle ??= cleanFarmCycle(undefined);
-  for (const plot of ["small", "large"] as const) if (c[plot] === "growing" && (!c.readyAt[plot] || Date.now() >= c.readyAt[plot])) c[plot] = "ready";
+  // Culturile semănate sunt gata de secerat imediat. Convertim și salvările
+  // vechi aflate în creștere, ca nimeni să nu rămână blocat într-un cronometru.
+  for (const plot of ["small", "large"] as const) if (c[plot] === "growing") c[plot] = "ready";
   return c;
 }
 export function hasFarmSeeds(s:WorkshopSave,plot:"small"|"large",crop:CropId){
@@ -40,7 +43,7 @@ export function advanceFarmCrop(s: WorkshopSave, work?: {plot:"small"|"large";to
     if(work?.plot===plot){
       if(work.tool==="plough"&&c[plot]==="empty")c[plot]="ploughed";
       else if(work.tool==="disc"&&c[plot]==="ploughed")c[plot]="cultivated";
-      else if(work.tool==="seeder"&&c[plot]==="cultivated") { const crop = work.crop ?? "wheat"; c.crops[plot] = crop; c.readyAt[plot] = Date.now() + CROPS.find(item => item.id === crop)!.growthMs; c[plot]="growing"; }
+      else if(work.tool==="seeder"&&c[plot]==="cultivated") { const crop = work.crop ?? "wheat"; c.crops[plot] = crop; c.readyAt[plot] = Date.now(); c[plot]="ready"; }
     }
   }
 }
@@ -130,19 +133,37 @@ export class FarmHarvest {
 }
 
 export class FarmDelivery {
-  x = 0; speed = 0; lost = 0; finished = false; private spillClock = 0;
+  x = 0; speed = 0; lost = 0; finished = false; private spillClock = 0; private weatherClock = 0;
+  /** Small mission beats turn the trip into more than holding the accelerator. */
+  lightsOn = false;
+  strapsChecked = false;
   constructor(readonly loaded: number, readonly route = 0) {}
   get end() { return [95, 125, 155][this.route] ?? 95; }
   get remaining() { return this.loaded - this.lost; }
   get rough() { return (this.x > 24 && this.x < 41) || (this.x > 65 && this.x < 79) || (this.route > 0 && this.x > 100 && this.x < 113); }
+  get atShelter() { return this.x > 51 && this.x < 57 && Math.abs(this.speed) < .25; }
+  get gust() {
+    const exposed = (this.x > 17 && this.x < 29) || (this.x > 42 && this.x < 66) || (this.route > 0 && this.x > 88 && this.x < 118);
+    return exposed ? Math.max(0, Math.sin(this.weatherClock * 3.2 + this.x * .34)) : 0;
+  }
+  action() {
+    if (!this.lightsOn && this.x < 5 && Math.abs(this.speed) < .25) { this.lightsOn = true; return true; }
+    if (!this.strapsChecked && this.atShelter) { this.strapsChecked = true; return true; }
+    return false;
+  }
   ground(x: number) { return x > 24 && x < 41 ? -.7 * Math.sin((x - 24) / 17 * Math.PI * 3) : x > 65 && x < 79 ? -1.3 * Math.sin((x - 65) / 14 * Math.PI) : 0; }
   step(dt: number, direction: number, brake = false) {
     dt = Math.max(0, Math.min(.05, dt));
     if (this.finished || !this.remaining) { this.speed = 0; return; }
-    const target = brake ? 0 : Math.sign(direction) * 8;
+    this.weatherClock += dt;
+    // A crosswind steals a little momentum and makes the exposed road feel alive,
+    // without turning a careful delivery into a random failure.
+    const windDrag = this.gust * 1.15;
+    const target = brake ? 0 : Math.sign(direction) * Math.max(3.8, 8 - windDrag);
     this.speed += Math.max(-dt * 6, Math.min(dt * 3, target - this.speed));
     this.x = Math.max(0, Math.min(this.end + 3, this.x + this.speed * dt));
-    this.spillClock = this.rough && Math.abs(this.speed) > 4.5 ? this.spillClock + dt : Math.max(0, this.spillClock - dt);
+    const windRisk = this.gust > .78 && Math.abs(this.speed) > 4.1;
+    this.spillClock = (this.rough && Math.abs(this.speed) > 4.5) || windRisk ? this.spillClock + dt : Math.max(0, this.spillClock - dt);
     if (this.spillClock >= .7) { this.lost++; this.spillClock = 0; }
     if (this.x >= this.end - 1.5 && Math.abs(this.speed) < .2) this.finished = true;
   }

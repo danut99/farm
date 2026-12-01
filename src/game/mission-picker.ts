@@ -4,7 +4,7 @@ import { styledDoodle } from "./cosmetics";
 import { courseTunnels } from "../engine/courses";
 import { MISSIONS } from "../engine/missions";
 import { STARTERS, CONSTRUCTION_STARTER } from "../engine/starters";
-import { missionUnlocked, chapterForMission } from "../engine/chapters";
+import { missionUnlocked, chapterForMission, developmentMissionAccess } from "../engine/chapters";
 import { missionReadiness } from "../engine/mission-readiness";
 import { paintDoodleIn } from "./art";
 import type { Invention, WorkshopSave } from "./garage";
@@ -52,7 +52,9 @@ export function missionPicker(data: WorkshopSave, index: number, proceed: (car: 
     const issues = missionReadiness(mission.course, doodle, car?.setup ?? (mission.course.trailerCargo ? { gearing: "balanced", suspension: "road", utility: true } : undefined), data.engineLevel);
     const requirements = dialog.querySelector(".mission-requirements")!; requirements.replaceChildren();
     for (const text of issues) { const li = document.createElement("li"); li.textContent = text; requirements.append(li); }
-    dialog.querySelector<HTMLButtonElement>(".mission-start")!.disabled = issues.length > 0;
+    // In the local dev server, being able to open any mission also means being
+    // able to launch it.  We still show the readiness notes for quick testing.
+    dialog.querySelector<HTMLButtonElement>(".mission-start")!.disabled = !developmentMissionAccess && issues.length > 0;
   };
   select.onchange = render;
   dialog.querySelector<HTMLButtonElement>(".mission-picker-close")!.onclick = () => dialog.close();

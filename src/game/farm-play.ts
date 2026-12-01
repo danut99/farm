@@ -9,16 +9,20 @@ import { fieldDepth as landscapeFieldDepth, farmParcelShape, farmGrassPattern, f
 import { farmFieldCamera, farmRevealCamera, farmCenterCamera } from "./farm-camera";
 import { FARM_PALETTE as P } from "./farm-palette";
 import { FarmWorldView } from "./farm-world-view";
-import { farmToolArt, rearHitch, tractorScene, implementPlacement } from "./tractor-art";
+import { farmToolArt, rearHitch, tractorScene, implementPlacement, setFrontLoaderPose } from "./tractor-art";
+import "./farm-play-layout.css";
 
 const PPM = 32, ART = .014;
-export function playFarmMission(root: HTMLElement, back: () => void, colour = "#e76645", onComplete?: (bonus:number) => boolean, _wasCompleted = false, contractIndex = 0, crop:CropId = "wheat", hayJob?:HayJob | "harvest", practice = false) {
-  const sim = new FarmMission(contractIndex, false, true, true, hayJob);
+export function playFarmMission(root: HTMLElement, back: () => void, colour = "#e76645", onComplete?: (bonus:number) => boolean, _wasCompleted = false, contractIndex = 0, crop:CropId = "wheat", hayJob?:HayJob | "harvest", practice = false, tractorModel?: "t18" | "t40", toolSize?: "t18" | "t40") {
+  const sim = new FarmMission(contractIndex, false, true, true, hayJob, tractorModel, toolSize);
   const cropInfo = CROPS.find(item => item.id === crop)!;
   let shownField=sim.fieldEntered;
   const plot=sim.plot, contract=sim.contract;
   const orchardDisc=contractIndex===1;
-  const mount=implementPlacement(contract.model,contract.tool,false), liftedMount=implementPlacement(contract.model,contract.tool,true);
+  const toolModel = contractIndex < 3 ? (hayJob ? "t18" : toolSize??"t18") : contract.model;
+  const ploughOffsets = toolModel === "t18" ? [-167,-87] : [-268,-199,-130,-61];
+  const workingElements = contract.tool === "plough" ? ploughOffsets.length : contract.tool === "disc" ? (toolModel === "t18" ? 4 : 6) : (toolModel === "t18" ? 3 : 5);
+  const mount=implementPlacement(contract.model,contract.tool,false,toolModel), liftedMount=implementPlacement(contract.model,contract.tool,true,toolModel);
   const toolName=hayJob==="harvest"?"hederul":contract.tool === "plough" ? "plugul" : contract.tool === "disc" ? "discul" : contract.tool === "mower"?"cositoarea":contract.tool === "rake"?"grebla":contract.tool === "baler"?"balotiera":"semănătoarea";
   const abort = new AbortController();
   let completionAttempted=false, completionSaved=false;
@@ -66,12 +70,12 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
   const rig = svg.querySelector<SVGGElement>(".farm-player")!;
   const art = svg.querySelector<SVGGElement>(".farm-player-art")!;
   const source = document.createElement("template"); source.innerHTML = tractorScene(null, colour, true, false, contract.model);
-  art.innerHTML = `<g class="farm-live-hitch"></g><g class="farm-live-plough">${hayJob==="harvest"?headerArt(crop):farmToolArt(contract.tool, contract.model)}</g>${hayJob==="harvest"?'<g class="farm-live-combine"></g>':source.content.querySelector(".farm-tractor-vector")!.outerHTML}`;
+  art.innerHTML = `<g class="farm-live-hitch"></g><g class="farm-live-plough">${hayJob==="harvest"?headerArt(crop === "sunflower" ? "wheat" : crop):farmToolArt(contract.tool, toolModel)}</g>${hayJob==="harvest"?'<g class="farm-live-combine"></g>':source.content.querySelector(".farm-tractor-vector")!.outerHTML}`;
   const livePlough = art.querySelector<SVGGElement>(".farm-live-plough")!;
   if(hayJob){livePlough.classList.add("farm-mounted-tool");livePlough.dataset.tool=hayJob;}
   const liveHitch = art.querySelector<SVGGElement>(".farm-live-hitch")!;
   const parked = svg.querySelector<SVGGElement>(".farm-parked-plough")!;
-  parked.innerHTML = hayJob==="harvest"?`<g stroke="#263f35" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${headerArt(crop)}<path d="M54-35v-31" fill="none" stroke="#263f35" stroke-width="2"/><rect x="30" y="-86" width="100" height="20" rx="5" fill="#fff2c8" stroke="#263f35" stroke-width="2"/><text x="80" y="-72" text-anchor="middle" fill="#263f35" stroke="none" font-size="8" font-weight="900">HEDER · ${cropInfo.name.toUpperCase()}</text></g>`:`<g>${farmToolArt(contract.tool, contract.model)}</g>`;
+  parked.innerHTML = hayJob==="harvest"?`<g stroke="#263f35" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${headerArt(crop === "sunflower" ? "wheat" : crop)}<path d="M54-35v-31" fill="none" stroke="#263f35" stroke-width="2"/><rect x="30" y="-86" width="100" height="20" rx="5" fill="#fff2c8" stroke="#263f35" stroke-width="2"/><text x="80" y="-72" text-anchor="middle" fill="#263f35" stroke="none" font-size="8" font-weight="900">HEDER · ${cropInfo.name.toUpperCase()}</text></g>`:`<g>${farmToolArt(contract.tool, toolModel)}</g>`;
   const progress = root.querySelector<HTMLProgressElement>("progress")!;
   const action = root.querySelector<HTMLButtonElement>(".farm-play-action")!;
   const task = root.querySelector(".farm-task b")!;
@@ -89,20 +93,40 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
   if(harvestHud){harvestHud.className="farm-harvest-hud";harvestHud.setAttribute("role","status");harvestHud.innerHTML='<span>BUNCĂR <b>0%</b></span><progress max="1" value="0" aria-label="Buncărul combinei"></progress>';scene.append(harvestHud);}
   const defs = svg.querySelector("defs")!;
   defs.insertAdjacentHTML("beforeend",'<clipPath id="farm-plough-burial" clipPathUnits="userSpaceOnUse"><rect x="-1000" y="-1000" width="2000" height="1100"/></clipPath>');
+  if (contract.tool === "plough" && toolModel === "t40") {
+    defs.insertAdjacentHTML("beforeend",'<clipPath id="farm-reversible-ground" clipPathUnits="userSpaceOnUse"><rect x="-1000" y="-1000" width="2000" height="1404"/></clipPath>');
+    livePlough.setAttribute("clip-path", "url(#farm-reversible-ground)");
+  }
+  if (contract.tool === "disc" && toolModel === "t40") {
+    defs.insertAdjacentHTML("beforeend",'<clipPath id="farm-wide-disc-ground" clipPathUnits="userSpaceOnUse"><rect x="-1000" y="-1000" width="2000" height="1404"/></clipPath>');
+    livePlough.setAttribute("clip-path", "url(#farm-wide-disc-ground)");
+  }
+  if (contract.tool === "seeder" && toolModel === "t40") {
+    defs.insertAdjacentHTML("beforeend",'<clipPath id="farm-wide-seeder-ground" clipPathUnits="userSpaceOnUse"><rect x="-1000" y="-1000" width="2000" height="1404"/></clipPath>');
+    livePlough.setAttribute("clip-path", "url(#farm-wide-seeder-ground)");
+  }
   if(orchardDisc){
     defs.insertAdjacentHTML("beforeend",'<clipPath id="farm-disc-burial" clipPathUnits="userSpaceOnUse"><rect x="-1000" y="-1000" width="2000" height="1100"/></clipPath>');
     livePlough.setAttribute("clip-path","url(#farm-disc-burial)");
   }
   const burial=defs.querySelector("#farm-plough-burial rect")!;
-  livePlough.querySelectorAll(".farm-plough-body").forEach(body=>body.setAttribute("clip-path","url(#farm-plough-burial)"));
+  if (toolModel === "t18") livePlough.querySelectorAll(".farm-plough-body").forEach(body=>body.setAttribute("clip-path","url(#farm-plough-burial)"));
   const furrows=defs.querySelector("#soil-furrows")!;
   furrows.setAttribute("width","84");furrows.setAttribute("height","30");
   furrows.innerHTML=`<rect width="84" height="30" fill="#91613c"/><path d="M0 13l9-7 11 2 9-5 12 7 11-4 12 3 10-5 10 7v12l-13-2-12 4-13-4-12 3-10-5-13 4L0 20Z" fill="#6f4c32"/><path d="M0 12l9-6 11 2 9-5 12 7 11-4 12 3 10-5 10 7" stroke="#c08b53" stroke-width="3" fill="none"/><path d="M5 27l8-2 8 2m25-12 7-2 8 2m11 11 8-2" stroke="#ac7949" stroke-width="2" fill="none"/><path d="M31 17l4-3 4 4-5 2Z" fill="#a77d50"/>`;
   defs.insertAdjacentHTML("beforeend",`<pattern id="soil-stubble" width="61" height="31" patternUnits="userSpaceOnUse"><rect width="61" height="31" fill="${P.grain}"/><path d="M8 11v-6m0 5-3-3m3 4 3-4m27 18v-7m0 4-3-3m3 6 3-5m14-8v-4" stroke="#9d834f" stroke-width="1.5" fill="none"/><path d="M16 24h5m27-18h4" stroke="#b29562" stroke-width="2"/></pattern>`);
   defs.insertAdjacentHTML("beforeend",farmGrassPattern()+'<clipPath id="farm-work-contour" clipPathUnits="userSpaceOnUse"><path/></clipPath>');
   if(hayJob)defs.insertAdjacentHTML("beforeend",`<pattern id="hay-cut" width="34" height="18" patternUnits="userSpaceOnUse"><rect width="34" height="18" fill="#8bb56c"/><path d="M3 6l9-3m-6 5 8-2m6 9 10-3" stroke="#e4d491" stroke-width="2"/></pattern><pattern id="hay-raked" width="34" height="18" patternUnits="userSpaceOnUse"><rect width="34" height="18" fill="#8bb56c"/><path d="M-2 10q8-8 17 0t18 0" fill="none" stroke="#d8c16e" stroke-width="5"/></pattern><pattern id="hay-baled" width="34" height="18" patternUnits="userSpaceOnUse"><rect width="34" height="18" fill="#8bb56c"/><path d="M4 12h7m12-6h7" stroke="#c7c788" stroke-width="2"/></pattern>`);
-  if(hayJob==="harvest")defs.insertAdjacentHTML("beforeend",`<pattern id="harvest-standing" width="28" height="22" patternUnits="userSpaceOnUse"><rect width="28" height="22" fill="${crop==="wheat"?"#c5aa58":"#8ab36a"}"/><path d="M7 20V6m0 5-4-4m4 2 4-4M21 21V8m0 5-4-4m4 2 4-4" fill="none" stroke="${crop==="wheat"?"#e3c35f":"#5c8845"}" stroke-width="2"/>${crop==="sunflower"?'<circle cx="7" cy="6" r="4" fill="#f3c83f"/><circle cx="21" cy="8" r="4" fill="#f3c83f"/>':crop==="corn"?'<ellipse cx="9" cy="12" rx="2" ry="4" fill="#e6c54e"/>':''}</pattern>`);
+  if(hayJob==="harvest")defs.insertAdjacentHTML("beforeend",`<pattern id="harvest-standing" width="28" height="22" patternUnits="userSpaceOnUse"><rect width="28" height="22" fill="${crop!=="corn"?"#c5aa58":"#8ab36a"}"/><path d="M7 20V6m0 5-4-4m4 2 4-4M21 21V8m0 5-4-4m4 2 4-4" fill="none" stroke="${crop!=="corn"?"#e3c35f":"#5c8845"}" stroke-width="2"/>${false?'<circle cx="7" cy="6" r="4" fill="#f3c83f"/><circle cx="21" cy="8" r="4" fill="#f3c83f"/>':crop==="corn"?'<ellipse cx="9" cy="12" rx="2" ry="4" fill="#e6c54e"/>':''}</pattern>`);
   defs.insertAdjacentHTML("beforeend", `<pattern id="soil-disc" width="24" height="18" patternUnits="userSpaceOnUse"><rect width="24" height="18" fill="${P.soil}"/><path d="M2 5h6m5 8h7" stroke="${P.soilDark}" stroke-width="2"/><circle cx="18" cy="3" r="1.5" fill="#d2ac73"/></pattern><pattern id="soil-seeded" width="32" height="18" patternUnits="userSpaceOnUse"><rect width="32" height="18" fill="${P.soil}"/><path d="M0 5h32M0 14h32" stroke="${P.soilDark}" stroke-width="2"/><path d="M5 5h2m12 9h2" stroke="${P.woodLight}" stroke-width="3"/></pattern>`);
+  if (!hayJob && (contract.tool === "disc" || contract.tool === "seeder")) {
+    const rows = Array.from({length: workingElements}, (_, i) => {
+      const y = (i + .5) * 54 / workingElements;
+      if (contract.tool === "seeder") return `<path d="M0 ${y}h48" stroke="#503422" stroke-width="4"/><path d="M0 ${y-1.6}h48" stroke="#d8af75" stroke-width="1.7"/><path d="M5 ${y}h3m12 0h3m12 0h3m12 0h1" stroke="#f0d195" stroke-width="2" stroke-linecap="round"/>`;
+      return `<path d="M0 ${y}h48" stroke="${P.soilDark}" stroke-width="2.5"/>`;
+    }).join("");
+    defs.insertAdjacentHTML("beforeend", `<pattern id="soil-implement-rows" width="48" height="54" patternUnits="userSpaceOnUse"><rect width="48" height="54" fill="${contract.tool === "seeder" ? "#795235" : P.soil}"/>${rows}</pattern>`);
+  }
   if(crop!=="wheat") defs.querySelector("#soil-seeded")!.innerHTML=`<rect width="32" height="18" fill="${P.soil}"/><path d="M0 5h32M0 14h32" stroke="${P.soilDark}" stroke-width="2"/><circle cx="8" cy="5" r="2" fill="${cropInfo.color}"/><circle cx="24" cy="14" r="2" fill="${cropInfo.color}"/>`;
   defs.querySelectorAll("pattern").forEach(pattern=>pattern.setAttribute("stroke","none"));
   furrows.setAttribute("width","132");furrows.setAttribute("height","34");
@@ -121,16 +145,18 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
   activeLane.setAttribute("class","farm-active-lane");
   // Adjacent passes are separated by the physical cutting width, not by a screen-height fraction.
   const fieldDepth=(h:number,lane:number,rows:number)=>{
-    if(contract.tool!=="plough"&&contractIndex>=3)return landscapeFieldDepth(h,lane,rows);
+    if(hayJob && contractIndex>=3)return landscapeFieldDepth(h,lane,rows);
     const end=Math.max(0,Math.min(rows,lane));let depth=0;
     for(let row=0;row<end;row++)depth+=Math.min(1,end-row)*(1-.16*row/Math.max(1,rows-1));
-    return h*.95-depth*(contract.model==="t18"?2:3)*18*baseArtScale;
+    const desiredSpacing = contractIndex < 3 && !hayJob ? 6 / rows : (contract.model==="t18"?2:3);
+    const spacing = Math.min(desiredSpacing, h*.40/(rows*18*baseArtScale));
+    return h*.95-depth*spacing*18*baseArtScale;
   };
   const cellW = (plot.end - plot.start) * PPM / plot.cells;
   const resize = () => {
     nativeView.resize();
     width = scene.clientWidth;
-    const playHeight=Math.max(180,scene.clientHeight-host.querySelector("footer")!.getBoundingClientRect().height-18);
+    const playHeight=Math.max(1,scene.clientHeight);
     height=playHeight;
     viewZoom=1;
     svg.setAttribute("viewBox", `0 0 ${width} ${scene.clientHeight}`);
@@ -146,7 +172,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
       const fill=hayJob==="harvest"?sim.handedIn?"url(#soil-stubble)":"url(#harvest-standing)":hayJob?sim.handedIn?hayJob==="mower"?"url(#hay-cut)":hayJob==="rake"?"url(#hay-raked)":"url(#hay-baled)":hayJob==="mower"?"url(#soil-meadow)":hayJob==="rake"?"url(#hay-cut)":"url(#hay-raked)":contract.tool==="plough"?sim.handedIn?"url(#soil-plough-cut)":"url(#soil-meadow)":sim.handedIn?contract.tool==="disc"?"url(#soil-disc)":"url(#soil-seeded)":contract.tool==="disc"?orchardDisc?"url(#soil-plough-cut)":"url(#soil-furrows)":"url(#soil-disc)";
       const arrivalCrop=hayJob==="harvest"&&!sim.handedIn?Array.from({length:2},(_,row)=>Array.from({length:Math.ceil((contractIndex<3?32:68)*PPM/16)},(_,n)=>{
         const x=(sim.approachEntrance+4)*PPM+n*16,base=ground-7-row*previewDepth*.38;
-        const stalk=crop==="wheat"?`<path d="M0 0v-29m0 12-4-4m4 0 4-5m-4-1-4-4m4 0 4-4" stroke="#e5c060" stroke-width="2" fill="none"/>`:crop==="corn"?`<path d="M0 0v-43m0 25-7-10m7 4 7-12" stroke="#567f3e" stroke-width="2" fill="none"/><ellipse cx="3" cy="-19" rx="3" ry="6" fill="#dfbb49"/>`:`<path d="M0 0v-36m0 20-5-6m5 2 5-7" stroke="#567f3e" stroke-width="2"/><circle cy="-36" r="6" fill="#edc448"/><circle cy="-36" r="3" fill="#71502e"/>`;
+        const stalk=crop!=="corn"?`<path d="M0 0v-29m0 12-4-4m4 0 4-5m-4-1-4-4m4 0 4-4" stroke="#e5c060" stroke-width="2" fill="none"/>`:crop==="corn"?`<path d="M0 0v-43m0 25-7-10m7 4 7-12" stroke="#567f3e" stroke-width="2" fill="none"/><ellipse cx="3" cy="-19" rx="3" ry="6" fill="#dfbb49"/>`:`<path d="M0 0v-36m0 20-5-6m5 2 5-7" stroke="#567f3e" stroke-width="2"/><circle cy="-36" r="6" fill="#edc448"/><circle cy="-36" r="3" fill="#71502e"/>`;
         return `<g transform="translate(${x} ${base})">${stalk}</g>`;
       }).join('')).join(''):'';
       const arrivalBales=hayJob==="baler"&&sim.handedIn?Array.from({length:6},(_,i)=>{
@@ -181,6 +207,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     const meadow=document.createElementNS("http://www.w3.org/2000/svg","path");meadow.setAttribute("d",contour);meadow.setAttribute("fill",baseSoil);meadow.setAttribute("stroke","none");face.append(meadow);
     cells.length = 0;
     laneGroups.length=0;ploughBands.length=0;hayBales.length=0;baleLayer.replaceChildren();cropLayer.replaceChildren();cropPlants.length=0;strawLayer.replaceChildren();strawPieces.length=0;
+    const ploughBandLayer=document.createElementNS("http://www.w3.org/2000/svg","g");
     sim.strips.forEach((row,lane)=>{
      const group=document.createElementNS("http://www.w3.org/2000/svg","g");group.setAttribute("data-field-strip",String(lane));face.append(group);laneGroups.push(group);
      const y=0;
@@ -191,14 +218,14 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
       const cell = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       cell.setAttribute("x",String(plot.start*PPM+i*cellW-(i===0?80:0))); cell.setAttribute("y",String(y));
       cell.setAttribute("width",String(cellW+.5+(i===0||i===plot.cells-1?80:0))); cell.setAttribute("height",String(laneHeight));
-      cell.setAttribute("fill",hayJob==="harvest"?"url(#soil-stubble)":hayJob?hayJob==="mower"?"url(#hay-cut)":hayJob==="rake"?"url(#hay-raked)":"url(#hay-baled)":contract.tool==="plough"?"url(#soil-furrows)":contract.tool==="disc"?"url(#soil-disc)":"url(#soil-seeded)"); cell.style.opacity = row[i] ? "1" : "0"; group.append(cell); rowCells.push(cell);
+      cell.setAttribute("fill",hayJob==="harvest"?"url(#soil-stubble)":hayJob?hayJob==="mower"?"url(#hay-cut)":hayJob==="rake"?"url(#hay-raked)":"url(#hay-baled)":contract.tool==="plough"?"url(#soil-furrows)":"url(#soil-implement-rows)"); cell.style.opacity = row[i] ? "1" : "0"; group.append(cell); rowCells.push(cell);
       cell.setAttribute("stroke","none");
      }
      cells.push(rowCells);
      if(hayJob==="harvest")for(let i=0;i<row.length;i++){
        const plant=document.createElementNS("http://www.w3.org/2000/svg","g");
        const variation=(i*7+lane*11)%5, size=36+variation*2;
-       plant.innerHTML=crop==="corn"?`<path d="M0 0v-${size+21}m0 34-10-12m10 4 9-14m-9 26-8-7" fill="none" stroke="#56833f" stroke-width="3"/><ellipse cx="3" cy="-${size-2}" rx="4" ry="8" fill="#e3c055" stroke="#678441" stroke-width="1"/>`:crop==="sunflower"?`<path d="M0 0v-${size+13}m0 31-8-9m8 4 8-11" fill="none" stroke="#598743" stroke-width="3"/><circle cy="-${size+13}" r="8" fill="#f4ce47" stroke="#aa8e3b" stroke-width="1"/><circle cy="-${size+13}" r="4" fill="#755132"/>`:`<path d="M0 0v-${size}m0 17-5-5m5 2 5-6m-5-3-4-5m4 2 5-6" fill="none" stroke="#d9ad43" stroke-width="2.5"/><path d="M-2 -${size-2}l4-6m-4 12 5-5m-6 12 5-4" stroke="#f4d77a" stroke-width="2"/>`;
+       plant.innerHTML=crop==="corn"?`<path d="M0 0v-${size+21}m0 34-10-12m10 4 9-14m-9 26-8-7" fill="none" stroke="#56833f" stroke-width="3"/><ellipse cx="3" cy="-${size-2}" rx="4" ry="8" fill="#e3c055" stroke="#678441" stroke-width="1"/>`:false?`<path d="M0 0v-${size+13}m0 31-8-9m8 4 8-11" fill="none" stroke="#598743" stroke-width="3"/><circle cy="-${size+13}" r="8" fill="#f4ce47" stroke="#aa8e3b" stroke-width="1"/><circle cy="-${size+13}" r="4" fill="#755132"/>`:`<path d="M0 0v-${size}m0 17-5-5m5 2 5-6m-5-3-4-5m4 2 5-6" fill="none" stroke="#d9ad43" stroke-width="2.5"/><path d="M-2 -${size-2}l4-6m-4 12 5-5m-6 12 5-4" stroke="#f4d77a" stroke-width="2"/>`;
        cropLayer.append(plant);cropPlants.push({lane,cell:i,x:plot.start*PPM+(i+.5)*cellW,el:plant});
        const straw=document.createElementNS("http://www.w3.org/2000/svg","g");straw.innerHTML='<path d="M-6 0l12-2m-10 3 11-1m-9 3 8-1" fill="none" stroke="#dfc16d" stroke-width="2.2" stroke-linecap="round"/>';strawLayer.append(straw);strawPieces.push({lane,cell:i,x:plot.start*PPM+(i+.5)*cellW,el:straw});
      }
@@ -209,10 +236,10 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
      }
      if(contract.tool==="plough"){
       rowCells.forEach(cell=>cell.style.display="none");
-      const offsets=contract.model==="t18"?[-167,-87]:[-235,-157,-80];
+      const offsets=ploughOffsets;
       offsets.forEach((_,blade)=>{
-       const band=document.createElementNS("http://www.w3.org/2000/svg","g");face.append(band);
-       const bandCells=rowCells.map(cell=>{const copy=cell.cloneNode() as SVGRectElement;copy.style.display="";copy.setAttribute("y","-9");copy.setAttribute("height","19");copy.setAttribute("fill","url(#soil-plough-cut)");band.append(copy);return copy;});
+       const band=document.createElementNS("http://www.w3.org/2000/svg","g");ploughBandLayer.append(band);
+       const bandCells=rowCells.map(cell=>{const copy=cell.cloneNode() as SVGRectElement;copy.style.display="";copy.setAttribute("y","-6");copy.setAttribute("height","12");copy.setAttribute("fill","url(#soil-plough-cut)");band.append(copy);return copy;});
        ploughBands.push({group:band,lane,blade,cells:bandCells});
       });
      }
@@ -221,25 +248,56 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
      for(let x=plot.start*PPM;x<plot.end*PPM;x+=28)d+=`q7-4 14 0t14 0`;
      ridge.setAttribute("d",d);ridge.setAttribute("fill","none");ridge.setAttribute("stroke",contract.tool==="plough"?P.grassLight:P.soilDark);ridge.setAttribute("stroke-opacity",contract.tool==="plough"?".2":".5");ridge.setAttribute("stroke-width","1");group.append(ridge);
     });
+    face.append(ploughBandLayer);
     const boundary=document.createElementNS("http://www.w3.org/2000/svg","path");boundary.setAttribute("class","farm-parcel-boundary");boundary.setAttribute("d",contour);boundary.setAttribute("fill","none");boundary.setAttribute("stroke","#6f8c4e");boundary.setAttribute("stroke-opacity",".3");boundary.setAttribute("stroke-width","2");face.append(boundary);
   };
   const observer = new ResizeObserver(resize); observer.observe(scene); resize();
   const clearInput = () => { keys.clear(); fingers.clear(); };
   const act = () => { if (!paused && (sim.canBeginField || sim.canFinish || sim.canService || sim.canOpenGate)) sim.action(); };
   const couple=()=>{if(!paused&&(sim.canCouple||sim.canUncouple))sim.action();};
-  const lift=()=>{if(!paused)sim.toggleLift();};
+  const lift=()=>{if(!paused && !ploughTurning)sim.toggleLift();};
   const power=()=>{if(!paused)sim.togglePower();};
+  let loaderDown = false;
+  let ploughTurning = false;
+  const reversePlough = () => {
+    if (paused || ploughTurning || !sim.turnPlough()) return;
+    const rotor=livePlough.querySelector<SVGGElement>(".farm-plough-rotor");
+    const reversed=sim.ploughFacing<0;
+    reverseButton.setAttribute("aria-pressed", String(reversed));
+    if (!rotor) return;
+    ploughTurning=true;
+    const from=reversed?1:-1, to=-from;
+    rotor.style.transformBox="fill-box";
+    rotor.style.transformOrigin="center";
+    const animation=rotor.animate([{transform:`scaleY(${from})`},{transform:"scaleY(0)"},{transform:`scaleY(${to})`}],{duration:700,easing:"ease-in-out"});
+    rotor.setAttribute("transform", reversed ? "translate(0 18) scale(1 -1)" : "scale(1 1)");
+    animation.onfinish=animation.oncancel=()=>{ploughTurning=false;};
+  };
+  const toggleLoader = () => {
+    if (paused || contract.model !== "t40" || hayJob === "harvest") return;
+    loaderDown = !loaderDown;
+    sim.frontLoaderDown = loaderDown;
+    setFrontLoaderPose(art, loaderDown);
+    loaderButton.textContent = loaderDown ? "F · Ridică frontalul" : "F · Coboară frontalul";
+    loaderButton.setAttribute("aria-pressed", String(loaderDown));
+  };
   const controlBar=document.createElement("div");controlBar.className="farm-implement-controls";
-  controlBar.innerHTML='<button type="button" data-control="couple">Q</button><button type="button" data-control="lift">V</button><button type="button" data-control="power">B</button>';
+  controlBar.innerHTML='<button type="button" data-control="couple">Q</button><button type="button" data-control="lift">V</button><button type="button" data-control="power">B</button><button type="button" data-control="reverse-plough">R · Întoarce plugul</button><button type="button" data-control="front-loader">F · Coboară frontalul</button>';
   host.querySelector("footer")!.before(controlBar);
   const coupleButton=controlBar.querySelector<HTMLButtonElement>("[data-control=couple]")!,liftButton=controlBar.querySelector<HTMLButtonElement>("[data-control=lift]")!,powerButton=controlBar.querySelector<HTMLButtonElement>("[data-control=power]")!;
   coupleButton.onclick=couple;liftButton.onclick=lift;powerButton.onclick=power;
+  const loaderButton=controlBar.querySelector<HTMLButtonElement>('[data-control="front-loader"]')!;
+  const reverseButton=controlBar.querySelector<HTMLButtonElement>('[data-control="reverse-plough"]')!;
+  reverseButton.hidden=contract.tool!=="plough" || toolModel!=="t40";
+  reverseButton.onclick=reversePlough;
+  loaderButton.hidden=contract.model!=="t40" || hayJob==="harvest";
+  loaderButton.onclick=toggleLoader;
   const gear=root.querySelector<HTMLButtonElement>(".farm-work-gear")!;
   const changeGear=()=>{if(!paused&&sim.fieldEntered)sim.workGear=!sim.workGear;};gear.onclick=changeGear;
   action.onclick = act;
   root.querySelector<HTMLButtonElement>(".farm-play-back")!.onclick = back;
   root.querySelector<HTMLButtonElement>(".farm-play-done")!.onclick = () => {if(!completionSaved&&onComplete&&!onComplete(sim.qualityBonus))return;back();};
-  root.querySelector<HTMLButtonElement>(".farm-play-again")!.onclick = () => { Object.assign(sim, new FarmMission(contractIndex, false, true, true, hayJob)); wheelTravel=0;overlay.hidden = true; completionAttempted=false; completionSaved=false; clearInput(); };
+  root.querySelector<HTMLButtonElement>(".farm-play-again")!.onclick = () => { Object.assign(sim, new FarmMission(contractIndex, false, true, true, hayJob, tractorModel, toolSize)); wheelTravel=0;overlay.hidden = true; completionAttempted=false; completionSaved=false; clearInput(); };
   const pauseButton = root.querySelector<HTMLButtonElement>(".farm-play-pause")!;
   const togglePause = () => { paused = !paused; clearInput(); pauseButton.textContent = paused ? "Continuă" : "Pauză"; pauseButton.setAttribute("aria-pressed",String(paused)); };
   pauseButton.onclick = togglePause;
@@ -248,7 +306,9 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => { fingers.delete(e.pointerId); };
   });
   window.addEventListener("keydown", e => {
-    if (!host.isConnected || e.repeat && ["KeyE","KeyQ","KeyV","KeyB","KeyL","KeyT","Escape"].includes(e.code)) return;
+    if (!host.isConnected || e.repeat && ["KeyE","KeyQ","KeyV","KeyB","KeyL","KeyT","KeyF","KeyR","Escape"].includes(e.code)) return;
+    if (e.code === "KeyF") { e.preventDefault(); toggleLoader(); return; }
+    if (e.code === "KeyR") { e.preventDefault(); reversePlough(); return; }
     if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space","KeyA","KeyD","KeyE","KeyQ","KeyV","KeyB","KeyL","KeyT","Escape"].includes(e.code)) { e.preventDefault(); if (e.code==="KeyE") act(); else if(e.code==="KeyT")turnNext(); else if(e.code==="KeyQ")couple(); else if(e.code==="KeyV")lift(); else if(e.code==="KeyB")power(); else if(e.code==="KeyL")changeGear(); else if(e.code==="Escape")togglePause(); else keys.add(e.code); }
   }, { signal: abort.signal });
   window.addEventListener("keyup", e => keys.delete(e.code), { signal: abort.signal });
@@ -288,7 +348,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     const rear=sim.x+sim.facing*111*ART, front=sim.x+sim.facing*317*ART;
     const combinePose=hayJob==="harvest"&&!sim.fieldEntered?combineGroundPose(sim.x,sim.facing,contractIndex):null;
     const slope=combinePose?Math.tan(combinePose.angle):sim.fieldEntered?0:(farmApproachGround(front,contractIndex)-farmApproachGround(rear,contractIndex))/(front-rear);
-    const bladeOffset=hayJob==="harvest"?-408.5:contract.tool==="plough"?(contract.model==="t18"?142:210):contract.tool==="disc"?(contract.model==="t18"?171:230):(contract.model==="t18"?117:175);
+    const bladeOffset=hayJob==="harvest"?-408.5:contract.tool==="plough"?(toolModel==="t18"?142:210):contract.tool==="disc"?(toolModel==="t18"?171:230):(toolModel==="t18"?117:175);
     const rigX=sim.x*PPM*projection.scale+projection.offset+(sim.fieldEntered?sim.facing*(bladeOffset*artScale-plot.contactOffset*PPM*projection.scale):0);
     const rearExtent=hayJob==="harvest"?200:contract.model==="t18"?(contract.tool==="plough"?205:contract.tool==="disc"?192:225):280;
     const frontExtent=hayJob==="harvest"?425:contract.model==="t18"?378:410;
@@ -317,8 +377,17 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     const discRotation = Number(livePlough.dataset.rotation ?? 0) + (digging && !paused ? travelled * sim.facing / .35 * 180 / Math.PI : 0);
     livePlough.dataset.rotation = String(discRotation);
     livePlough.querySelectorAll<SVGGElement>(".farm-disc-spin").forEach(disc => { disc.style.animation = "none"; disc.setAttribute("transform", `rotate(${discRotation})`); });
-    const target = sim.raised ? liftedMount.y : digging ? contract.tool==="rake"||contract.tool==="baler"?mount.y:contract.tool==="plough"?365:orchardDisc?345:mount.y+10 : mount.y;
+    const target = sim.raised ? liftedMount.y : digging ? contract.tool==="rake"||contract.tool==="baler"?mount.y:contract.tool==="plough"?365:orchardDisc?345:(contract.tool==="disc"||contract.tool==="seeder")&&toolModel==="t40"?mount.y+20:mount.y+10 : mount.y;
     ploughY += (target-ploughY)*Math.min(1,dt*7);
+    if (contract.tool === "plough" && toolModel === "t40") {
+      defs.querySelector("#farm-reversible-ground rect")!.setAttribute("height", String(1000 + 404 - ploughY));
+    }
+    if (contract.tool === "disc" && toolModel === "t40") {
+      defs.querySelector("#farm-wide-disc-ground rect")!.setAttribute("height", String(1000 + 404 - ploughY));
+    }
+    if (contract.tool === "seeder" && toolModel === "t40") {
+      defs.querySelector("#farm-wide-seeder-ground rect")!.setAttribute("height", String(1000 + 404 - ploughY));
+    }
     const immersion=Math.max(0,Math.min(1,(ploughY-mount.y)/(365-mount.y)));
     burial.setAttribute("height",String(1100-73*immersion));
     if(orchardDisc){
@@ -326,12 +395,12 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
       defs.querySelector("#farm-disc-burial rect")!.setAttribute("height",String(1100-41*lowered));
     }
     ploughBands.forEach(({group,lane,blade,cells:bandCells})=>{
-      const laneArt=baseArtScale*(1-.16*lane/Math.max(1,sim.strips.length-1));
-      const gy=fieldDepth(height,lane+.32,sim.strips.length)-blade*18*laneArt;
+      const laneFront=fieldDepth(height,lane,sim.strips.length);
+      const laneBack=fieldDepth(height,lane+1,sim.strips.length);
+      const bandSpacing=(laneFront-laneBack)/ploughOffsets.length;
+      const gy=laneFront-(blade+.5)*bandSpacing;
       const p=farmFieldProjection(plot.start*PPM,(plot.end-plot.start)*PPM,fieldTop,frontBoundary,fieldDepth(height,lane+.32,sim.strips.length));
-      const facing=lane%2===0?1:-1,offsets=contract.model==="t18"?[-167,-87]:[-235,-157,-80];
-      const dx=facing*(bladeOffset+offsets[blade])*laneArt;
-      group.setAttribute("transform",`matrix(${p.scale} 0 0 ${laneArt} ${p.offset+dx} ${gy})`);
+      group.setAttribute("transform",`matrix(${p.scale} 0 0 ${bandSpacing*.8/12} ${p.offset} ${gy})`);
       bandCells.forEach((cell,i)=>cell.style.opacity=sim.strips[lane][i]?"1":"0");
     });
     let implementAngle=0;
@@ -350,7 +419,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     livePlough.setAttribute("transform",`translate(${mount.x} ${ploughY}) rotate(${implementAngle})`); livePlough.style.display=sim.attached?"":"none";
     if(hayJob){livePlough.dataset.working=String(sim.working);livePlough.dataset.lifted=String(sim.raised);host.classList.toggle("farm-running",!paused&&Math.abs(sim.speed)>.1);}
     liveHitch.innerHTML=hayJob==="harvest"?"":rearHitch(contract.model,sim.attached?contract.tool:null,mount.x,sim.attached?ploughY:340,340);
-    if(hayJob==="harvest"){livePlough.style.display="none";art.querySelector(".farm-live-combine")!.innerHTML=`<g transform="translate(550 404) scale(2.5)">${combineArt(sim.attached?crop:null,sim.raised,wheelTravel/3,{fill:sim.progress,working:sim.fieldEntered&&sim.working&&!paused&&Math.abs(sim.speed)>.1})}</g>`;}
+    if(hayJob==="harvest"){livePlough.style.display="none";art.querySelector(".farm-live-combine")!.innerHTML=`<g transform="translate(550 404) scale(2.5)">${combineArt(sim.attached?(crop === "sunflower" ? "wheat" : crop):null,sim.raised,wheelTravel/3,{fill:sim.progress,working:sim.fieldEntered&&sim.working&&!paused&&Math.abs(sim.speed)>.1})}</g>`;}
     parked.style.display=sim.attached?"none":"";
     if(sim.handedIn&&!sim.attached)parked.setAttribute("transform",hayJob==="harvest"?`translate(${(sim.x+sim.facing*(550+58*2.5-mount.x)*ART)*PPM} ${ground+farmApproachGround(sim.x,contractIndex)*PPM}) scale(${sim.facing*ART*PPM*2.5} ${ART*PPM*2.5})`:`translate(${sim.x*PPM} ${ground}) scale(${sim.facing*ART*PPM} ${ART*PPM}) translate(0 ${-mount.depth})`);
     art.querySelectorAll<SVGGElement>(".farm-wheel-spin").forEach(wheel=>{const r=Number(wheel.parentElement?.getAttribute("data-radius"))||69;wheel.style.animation="none";wheel.setAttribute("transform",`rotate(${wheelTravel/r*180/Math.PI})`);});
@@ -405,14 +474,14 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     action.textContent=action.textContent!.replace(/plugul/g,toolName);
     advice.textContent = advice.textContent!.replace(/plugul/g, toolName);
     const nextEvent=sim.pendingEvent;
-    const nearEvent=sim.fieldEntered&&!!nextEvent&&sim.gateOpen&&Math.abs(sim.contactX-nextEvent.x)<2.5;
+    const nearEvent=sim.fieldEntered&&!!nextEvent&&sim.gateOpen&&Math.abs(sim.stoneFrontX-nextEvent.x)<2.5;
     const serviceLabel=nextEvent?.kind==="refill"?"Realimentează semințele":nextEvent?.kind==="root"?"Îndepărtează rădăcina":"Îndepărtează piatra";
     if(nearEvent&&!paused){
       task.textContent=nextEvent!.kind==="refill"?"Oprire pentru semințe":"Obstacol pe parcelă";
-      advice.textContent=!sim.raised?`Ridică ${toolName} cu V înainte de intervenție.`:sim.canService?`${serviceLabel} cu E, apoi coboară utilajul și continuă.`:"Apropie cupla de marcaj și oprește complet.";
+      advice.textContent=!sim.raised?`Ridică ${toolName} cu V înainte de intervenție.`:!sim.frontLoaderDown?"Coboară frontalul cu F lângă piatră.":sim.canService?"Apasă E ca să scoți piatra, apoi ridică frontalul și continuă.":"Apropie frontalul de piatră și oprește complet.";
       if(sim.canService){action.textContent=serviceLabel+" · E";action.disabled=false;}
     }
-    challenge.textContent=`${Math.floor(sim.elapsed/60)}:${String(Math.floor(sim.elapsed%60)).padStart(2,"0")} · ${sim.eventsDone.size}/${sim.events.length} intervenții · ${sim.mistakes.size?"Repară porțiunile ratate":"Lucru curat"}${contract.tool==="seeder"?` · ${cropInfo.name} · Semințe ${Math.round(sim.seedLevel*100)}%`:""}`;
+    challenge.textContent=`${Math.floor(sim.elapsed/60)}:${String(Math.floor(sim.elapsed%60)).padStart(2,"0")} · ${sim.mistakes.size?"Repară porțiunile ratate":"Lucru curat"}${contract.tool==="seeder"?` · ${cropInfo.name}`:""}`;
     stripButtons.forEach((b,i)=>{
       const row=sim.strips[i],done=row.filter(Boolean).length;
       b.disabled=paused||!sim.canTurn;b.setAttribute("aria-current",String(i===sim.strip));
@@ -422,6 +491,8 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
       view.marker.style.display=i===sim.strip?"":"none";view.marker.setAttribute("transform",`translate(${Math.max(0,Math.min(row.length,(sim.contactX-plot.start)/(plot.end-plot.start)*row.length))} 0)`);
     });
     turn.disabled=paused||!sim.canTurn;
+    reverseButton.hidden=contract.tool!=="plough" || toolModel!=="t40" || !sim.attached || !sim.raised || !sim.fieldEntered || sim.returning;
+    reverseButton.disabled=paused||ploughTurning;
     mapToggle.hidden=!sim.fieldEntered;
     mapToggle.textContent=`Brazda ${sim.strip+1}/${sim.strips.length} · ${Math.round(sim.progress*100)}%`;
     const workVerb=hayJob==="harvest"?"Seceră":contract.tool==="plough"?"Ară":contract.tool==="disc"?"Discuiește":contract.tool==="mower"?"Cosește":contract.tool==="rake"?"Greblează":contract.tool==="baler"?"Balotează":"Seamănă";
@@ -429,7 +500,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     if(!paused&&!nearEvent){
       if(sim.canFinish){task.textContent="Toată parcela este lucrată";advice.textContent=hayJob==="harvest"?"E: încheie seceratul. Combina rămâne la parcelă pentru încărcare.":contractIndex<3?`E: predă terenul, apoi du ${toolName} înapoi la atelier.`:"E: predă lucrarea și încasează plata.";}
       else if(sim.stripProgress===1){task.textContent=`Brazda ${sim.strip+1} este gata · ${sim.strips.filter(row=>row.every(Boolean)).length}/${sim.strips.length}`;advice.textContent=sim.canTurn?"T: întoarce pe următoarea brazdă sau alege una pe hartă.":!sim.raised?"Ridică utilajul cu V, oprește și apasă T pentru a întoarce.":`Până la întoarcere: ${Math.abs(targetEdge-sim.x).toFixed(0)} m. Oprește la capăt.`;}
-      else {task.textContent=`${workVerb} brazda ${sim.strip+1}/${sim.strips.length} ${sim.facing>0?"spre dreapta →":"spre stânga ←"}`;advice.textContent=sim.raised?"V: coboară utilajul unde dorești. T: întoarce cu utilajul ridicat.":sim.speed*sim.facing<.05?"Pornește în direcția săgeții. Ridică utilajul înainte să dai înapoi.":"Păstrează urma continuă. Pe solul greu, L te ajută să lucrezi fără goluri.";}
+      else {task.textContent=`${workVerb} brazda ${sim.strip+1}/${sim.strips.length} ${sim.facing>0?"spre dreapta →":"spre stânga ←"}`;advice.textContent=sim.needsPloughTurn?"R: întoarce plugul înainte să îl cobori pe noua brazdă.":sim.raised?"V: coboară utilajul unde dorești. T: întoarce cu utilajul ridicat.":sim.speed*sim.facing<.05?"Pornește în direcția săgeții. Ridică utilajul înainte să dai înapoi.":"Păstrează urma continuă. Pe solul greu, L te ajută să lucrezi fără goluri.";}
     }
     if(sim.canFinish){action.disabled=paused;action.textContent="Predă lucrarea · E";}
     else if(sim.stripProgress===1&&sim.raised&&sim.atHeadland){action.disabled=true;action.textContent=sim.progress===1?"Oprește pentru predare":"Întoarce pe brazda următoare";}
@@ -455,7 +526,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     else if(sim.canOpenGate)action.textContent="Deschide poarta \u00b7 E";
     else action.textContent=sim.returning?"Spre atelier":!sim.attached?"Apropie-te de utilaj":!sim.fieldEntered?"Spre parcel\u0103":"Lucreaz\u0103 parcela";
     coupleButton.hidden=!(sim.canCouple||sim.canUncouple);coupleButton.disabled=paused;coupleButton.textContent=sim.canUncouple?`Q \u00b7 Decupleaz\u0103 ${toolName}`:`Q \u00b7 Cuplare ${toolName}`;
-    liftButton.hidden=!sim.attached||!sim.fieldEntered||sim.returning||sim.stage==="finished";liftButton.disabled=paused||!sim.gateOpen;liftButton.textContent=`V \u00b7 ${sim.raised?"Coboar\u0103":"Ridic\u0103"} ${toolName}`;
+    liftButton.hidden=!sim.attached||!sim.fieldEntered||sim.returning||sim.stage==="finished";liftButton.disabled=paused||!sim.gateOpen||ploughTurning||(sim.raised&&!sim.canLower);liftButton.textContent=`V \u00b7 ${sim.raised?"Coboar\u0103":"Ridic\u0103"} ${toolName}`;
     powerButton.hidden=!sim.attached||!sim.requiresPower||sim.returning||sim.stage==="finished";powerButton.disabled=paused;powerButton.textContent=`B \u00b7 ${sim.powered?"Opre\u0219te":"Porne\u0219te"} ${toolName}`;
     if(sim.fieldEntered&&sim.attached&&!sim.returning&&!sim.canFinish){
       if(sim.raised){task.textContent=`V \u00b7 Coboar\u0103 ${toolName}`;advice.textContent="Alege unde \u00eencepi lucrarea.";}
@@ -464,7 +535,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     }
     nextStep.hidden=paused||sim.stage==="finished";nextStep.textContent=task.textContent??"";
     const marker=root.querySelector<HTMLElement>(".farm-interaction")!;
-    const prompt=sim.canCouple?{key:"Q",text:`Cupleaz\u0103 ${toolName}`}:sim.canUncouple?{key:"Q",text:`Decupleaz\u0103 ${toolName}`}:sim.canBeginField?{key:"E",text:"Intr\u0103 pe parcel\u0103"}:sim.canFinish?{key:"E",text:"Pred\u0103 lucrarea"}:sim.canService?{key:"E",text:serviceLabel}:sim.fieldEntered&&sim.attached&&sim.raised?{key:sim.stripProgress===1?"T":"V",text:sim.stripProgress===1?"\u00centoarce":"Coboar\u0103 "+toolName}:sim.fieldEntered&&sim.requiresPower&&!sim.powered?{key:"B",text:"Porne\u0219te "+toolName}:null;
+    const prompt=sim.canCouple?{key:"Q",text:`Cupleaz\u0103 ${toolName}`}:sim.canUncouple?{key:"Q",text:`Decupleaz\u0103 ${toolName}`}:sim.canBeginField?{key:"E",text:"Intr\u0103 pe parcel\u0103"}:sim.canFinish?{key:"E",text:"Pred\u0103 lucrarea"}:sim.canService?{key:"E",text:serviceLabel}:sim.needsPloughTurn?{key:"R",text:"Întoarce plugul"}:sim.fieldEntered&&sim.attached&&sim.raised?{key:sim.stripProgress===1?"T":"V",text:sim.stripProgress===1?"\u00centoarce":"Coboar\u0103 "+toolName}:sim.fieldEntered&&sim.requiresPower&&!sim.powered?{key:"B",text:"Porne\u0219te "+toolName}:null;
     marker.hidden=paused||sim.stage==="finished"||!prompt;
     if(prompt){marker.querySelector("kbd")!.textContent=prompt.key;marker.querySelector("span")!.textContent=prompt.text;marker.style.left=`${Math.max(90,Math.min(scene.clientWidth-90,(rigX-camera)*viewZoom))}px`;marker.style.top=`${Math.max(62,(ground-300*artScale-30)*viewZoom)}px`;}
     // Let the player see the lift finish before presenting the result.
@@ -476,9 +547,9 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     overlay.hidden=sim.stage!=="finished";
     const particles=svg.querySelector(".farm-earth-particles")!;
     if(contract.tool==="plough"){
-      const offsets=contract.model==="t18"?[-167,-87]:[-235,-157,-80];
+      const offsets=ploughOffsets;
       particles.innerHTML=digging&&immersion>.6?offsets.map((offset,i)=>{
-        const x=rigX+sim.facing*offset*artScale,y=ground-i*18*artScale;
+        const x=rigX+sim.facing*offset*artScale,y=ground-i*22*artScale;
         const chips=Math.abs(sim.speed)>.2&&!paused?Array.from({length:3},(_,n)=>{const t=(now/550+n*.31+i*.17)%1;return `<ellipse cx="${-sim.facing*t*15}" cy="${-3-Math.sin(t*Math.PI)*9}" rx="${2-t}" ry="1.4"/>`;}).join(""):"";
         return `<g transform="translate(${x} ${y})" fill="${P.soilDark}"><path d="M-13 2q5-6 11-3l5-3 8 5 4 3Z"/><path d="M-12 1l7-2 5 1 4-2 8 3" fill="none" stroke="${P.soilLight}" stroke-width="1.2"/>${chips}</g>`;
       }).join(""):"";
@@ -499,7 +570,7 @@ export function playFarmMission(root: HTMLElement, back: () => void, colour = "#
     frame=requestAnimationFrame(loop);
   };
   host.querySelector(".farm-play-overlay h3")!.textContent=contract.title+" · gata!";
-  const next=hayJob==="harvest"?"Urmeaz\u0103: adu tractorul cu remorca pentru a prelua recolta.":hayJob==="mower"?"Urmeaz\u0103: grebleaz\u0103 iarba t\u0103iat\u0103.":hayJob==="rake"?"Urmeaz\u0103: adun\u0103 f\u00e2nul cu balotiera.":hayJob==="baler"?"Urmeaz\u0103: colecteaz\u0103 balo\u021bii \u0219i du-i la hambar.":contract.tool==="plough"?"Urmeaz\u0103: discuie\u0219te parcela.":contract.tool==="disc"?"Urmeaz\u0103: alege semin\u021bele \u0219i seam\u0103n\u0103.":"Urmeaz\u0103: a\u0219teapt\u0103 cre\u0219terea, apoi recolteaz\u0103.";
+  const next=hayJob==="harvest"?"Urmeaz\u0103: adu tractorul cu remorca pentru a prelua recolta.":hayJob==="mower"?"Urmeaz\u0103: grebleaz\u0103 iarba t\u0103iat\u0103.":hayJob==="rake"?"Urmeaz\u0103: adun\u0103 f\u00e2nul cu balotiera.":hayJob==="baler"?"Urmeaz\u0103: colecteaz\u0103 balo\u021bii \u0219i du-i la hambar.":contract.tool==="plough"?"Urmeaz\u0103: discuie\u0219te parcela.":contract.tool==="disc"?"Urmeaz\u0103: alege semin\u021bele \u0219i seam\u0103n\u0103.":"Urmeaz\u0103: recolteaz\u0103 cultura.";
   host.querySelector(".farm-play-overlay p")!.textContent=practice?"Reluarea de prob\u0103 nu modific\u0103 progresul fermei.":`${contract.outcome} ${next}`;
   host.querySelector(".farm-play-again")!.textContent="Repeta lucrarea platita";
   if(contract.tool!=="plough") {

@@ -6,7 +6,7 @@ function loaded(){const s=new WheatDelivery();s.action();for(let i=0;i<200;i++)s
 it('loads at the barn before driving and unloads only stopped at the mill',()=>{
  const s=new WheatDelivery();s.step(.1,1);expect(s.x).toBe(8);expect(s.bags).toHaveLength(0);
  s.action();s.step(.1,1);expect(s.bags).toHaveLength(0);
- const d=loaded();expect(d.onboard).toBe(6);d.action();expect(d.phase).toBe('drive');
+ const d=loaded();expect(d.onboard).toBe(3);d.action();expect(d.phase).toBe('drive');
  d.x=140;d.speed=2;d.action();expect(d.phase).toBe('drive');d.speed=0;d.action();expect(d.phase).toBe('unload');
  for(let i=0;i<160;i++)d.step(1/60,1);expect(d.phase).toBe('finished');expect(d.x).toBe(140);
 });
@@ -14,11 +14,11 @@ it('keeps all sacks with careful driving, but full throttle loses cargo',()=>{
  const careful=loaded(),reckless=loaded();
  for(let i=0;i<6000&&careful.x<138;i++)careful.step(1/60,careful.speed<3.5?1:0);
  for(let i=0;i<3000&&reckless.x<138;i++)reckless.step(1/60,1);
- expect(careful.x).toBeGreaterThan(137);expect(careful.onboard).toBe(6);expect(reckless.onboard).toBeLessThan(6);
+ expect(careful.x).toBeGreaterThan(137);expect(careful.onboard).toBe(3);expect(reckless.onboard).toBeLessThan(3);
 });
 it('recovers fallen sacks only while stopped nearby',()=>{
- const s=loaded();s.bags[0].droppedX=40;s.x=40;s.speed=2;s.action();expect(s.onboard).toBe(5);
- s.speed=0;s.action();expect(s.onboard).toBe(6);expect(s.bags[0].bounce).toBe(0);
+ const s=loaded();s.bags[0].droppedX=40;s.x=40;s.speed=2;s.action();expect(s.onboard).toBe(2);
+ s.speed=0;s.action();expect(s.onboard).toBe(3);expect(s.bags[0].bounce).toBe(0);
 });
 it('sells wheat only and leaves other crops intact',()=>{
  const s=loadWorkshop();s.farmCycle=cleanFarmCycle({grain:12,stock:{wheat:6,corn:4,sunflower:2}});const coins=s.coins;

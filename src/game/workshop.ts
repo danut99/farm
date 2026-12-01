@@ -6,11 +6,13 @@ import { customize } from "./customize";
 import { farmWorkbench } from "./farm-workbench";
 import { combineWorkbench } from "./combine-workbench";
 import { playHayTransport } from "./hay-transport";
+import { playBaleDelivery } from "./bale-delivery-play";
 import { hayReady, type HayJob } from "../engine/hay";
 import { playFarmMission } from "./farm-play";
 import { type FarmCycleJob } from "./farm-cycle-play";
 import { farmCycle, hasFarmSeeds, type CropId } from "../engine/farm-cycle";
-import { FARM_CONTRACTS, farmReady } from "../engine/farm-contracts";
+import { FARM_CONTRACTS, FARM_EQUIPMENT, farmReady } from "../engine/farm-contracts";
+import { developmentMissionAccess } from "../engine/chapters";
 import type { Appearance } from "../engine/appearance";
 import { repairCost, wheelRepairCost } from "../engine/damage";
 import { partsTray } from "./parts-tray";
@@ -18,7 +20,7 @@ import { componentArt } from "./component-art";
 import { farmHub, fleetPage } from "./farm-hub";
 import { styledDoodle } from "./cosmetics";
 import { paintDoodleOnPlatform } from "./art";
-import type { Invention, WorkshopSave } from "./garage";
+import { saveWorkshop, type Invention, type WorkshopSave } from "./garage";
 import type { Engine, Setup, Suspension } from "../engine/setup";
 import { mechanics } from "../engine/setup";
 
@@ -33,7 +35,7 @@ export class Workshop {
     remove(v: Invention): boolean;
     completeFarm(index:number, bonus?:number, crop?:CropId): boolean; buyFarm(id:string): boolean;
     completeHay(job:HayJob,bales:number):boolean;
-    markHarvest(plot:"small"|"large"):boolean; deliverHay():boolean; replayHay(bales:number):boolean;
+    markHarvest(plot:"small"|"large"):boolean; deliverHay():boolean; sellHayBales():boolean; replayHay(bales:number):boolean;
     harvestFarm(plot:"small"|"large"):boolean; replayHarvest(plot:"small"|"large",crop:CropId):boolean;
     deliverFarm(loaded:number,delivered:number,crop?:CropId):boolean;
     select(v: Invention): boolean;
@@ -60,6 +62,13 @@ export class Workshop {
     this.root.querySelector(".hub-active-car")!.textContent = "FERM\u0102 & SAT";
     this.root.querySelector(".workshop-progress")!.innerHTML = `<span class="hud-reputation" aria-label="Reputație">★ ${this.data.completed.length * 20}</span><span class="hud-money" aria-label="Monede">$ ${this.data.coins}</span>`;
     this.root.querySelector<HTMLButtonElement>(".hub-home-button")!.onclick = () => this.show();
+    if(developmentMissionAccess){
+      const tabs=this.root.querySelector<HTMLElement>(".workshop-tabs")!;
+      tabs.classList.add("has-dev-unlock");
+      const button=document.createElement("button");button.type="button";button.className="dev-unlock";button.textContent="DEV";button.title="Deblochează toate utilajele";
+      button.onclick=()=>{const previous=this.data.farmEquipment;this.data.farmEquipment=[...new Set([...(previous??[]),...FARM_EQUIPMENT.map(item=>item.id)])];if(!saveWorkshop(this.data)){this.data.farmEquipment=previous;button.textContent="Eroare";return;}this.show(tab);const saved=this.root.querySelector<HTMLButtonElement>(".dev-unlock");if(saved)saved.textContent="✓";};
+      tabs.append(button);
+    }
 
     const sound = this.root.querySelector<HTMLButtonElement>(".hub-sound")!;
     const syncSound = () => { const muted = document.getElementById("mute")?.getAttribute("aria-pressed") === "true"; sound.textContent = muted ? "♪̸" : "♫"; sound.setAttribute("aria-pressed", String(muted)); };
@@ -86,8 +95,11 @@ export class Workshop {
       if (this.elevatorMode === "appearance") customize(content, this.data, this.nav.appearance, () => this.show("garage"), id => { const ok = this.nav.buySticker(id); this.root.querySelector(".hud-money")!.textContent = "$ " + this.data.coins; return ok; }, color => { const ok = this.nav.buyGlow(color); this.root.querySelector(".hud-money")!.textContent = "$ " + this.data.coins; return ok; }, id => { const ok = this.nav.buyGlowEffect(id); this.root.querySelector(".hud-money")!.textContent = "$ " + this.data.coins; return ok; });
       else if (this.elevatorMode === "tractor") farmWorkbench(content, this.data, id => { const ok=this.nav.buyFarm(id); if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins; return ok; });
       else if (this.elevatorMode === "combine") this.cleanupFarm=combineWorkbench(content);
-      else if (this.elevatorMode === "pickup") pickupWorkbench(content,()=>this.startFarmCycle('delivery',true,true));
+      else if (this.elevatorMode === "pickup") pickupWorkbench(content,()=>this.startFarmCycle('delivery',true,true),this.data,()=>{this.root.querySelector('.hud-money')!.textContent='$ '+this.data.coins;});
       else this.parts(content);
+      const modes=this.root.querySelector<HTMLElement>('.elevator-mode-switch');
+      const showroom=content.querySelector<HTMLElement>('.farm-showroom, .combine-showroom, .pickup-showroom');
+      if(modes && showroom) showroom.prepend(modes);
     }
     else if (tab === "garage") this.garage(content);
     else this.home(content);
@@ -111,7 +123,13 @@ export class Workshop {
   }
 
   private orders(el: HTMLElement) {
-    ordersPanel(el, this.data, this.nav.order, undefined, (index,crop,practice) => this.startFarm(index,crop,practice), this.farmOrdersSelected, id=>{const ok=this.nav.buyFarm(id);if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;return ok;}, (job,practice,crop)=>this.startFarmCycle(job,practice,false,crop), (job,practice)=>this.startHay(job,practice),practice=>this.startHayTransport(practice),this.deliveryOrdersSelected);
+    ordersPanel(el, this.data, this.nav.order, undefined, (index,crop,practice,tractor,size) => this.startFarm(index,crop,practice,tractor,size), this.farmOrdersSelected, id=>{const ok=this.nav.buyFarm(id);if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;return ok;}, (job,practice,crop)=>this.startFarmCycle(job,practice,false,crop), (job,practice)=>this.startHay(job,practice),practice=>this.startHayTransport(practice),this.deliveryOrdersSelected,practice=>this.startBaleDelivery(practice));
+  }
+
+  private startBaleDelivery(practice=false) {
+    if (!practice && (this.data.hay?.storedBales ?? 0) < 3) return;
+    this.deliveryOrdersSelected=true; this.farmOrdersSelected=false; this.cleanupFarm?.(); this.root.dataset.farmPlaying="true";
+    this.cleanupFarm=playBaleDelivery(this.root.querySelector<HTMLElement>(".workshop-content")!,()=>this.show("orders"),()=>practice||this.nav.sellHayBales(),practice,()=>this.data.hay?.storedBales??0);
   }
 
   private startHayTransport(practice=false) {
@@ -148,20 +166,21 @@ export class Workshop {
       return;
     }
     this.deliveryOrdersSelected=true;
-    const loaded=practice?6:Math.min(6,cycle.stock[deliveryCrop]);
+    const capacity=this.data.pickup?.extended?6:3;
+    const loaded=practice?capacity:Math.min(capacity,cycle.stock[deliveryCrop]);
     this.cleanupFarm=playWheatDelivery(this.root.querySelector<HTMLElement>(".workshop-content")!,loaded,
       ()=>{delete this.root.dataset.farmPlaying;this.show(fromPickup?"parts":"orders");},delivered=>{
         const ok=practice||this.nav.deliverFarm(loaded,delivered,deliveryCrop);
         if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;
         return ok;
-      },practice,deliveryCrop);
+      },practice,deliveryCrop,this.data.pickup);
   }
 
-  private startFarm(index = 0, crop: CropId = "wheat", practice=false) {
+  private startFarm(index = 0, crop: CropId = "wheat", practice=false, tractor?: "t18"|"t40", size?: "t18"|"t40") {
     const contract=FARM_CONTRACTS[index];
-    if(!contract||contract.tool==="seeder"&&!hasFarmSeeds(this.data,index<3?"small":"large",crop))return;
+    if(!contract||!practice&&contract.tool==="seeder"&&!hasFarmSeeds(this.data,index<3?"small":"large",crop))return;
     if(!practice){
-      if(!farmReady(this.data,index))return;
+      if(!farmReady(this.data,index,tractor,size))return;
       const stage=farmCycle(this.data)[index<3?"small":"large"];
       if(stage!==(contract.tool==="plough"?"empty":contract.tool==="disc"?"ploughed":"cultivated"))return;
     }
@@ -174,7 +193,7 @@ export class Workshop {
       const ok=practice||this.nav.completeFarm(index,bonus,crop);
       if(ok){this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;this.root.querySelector(".hud-reputation")!.textContent="★ "+this.data.completed.length*20;}
       return ok;
-    },paid,index,crop,undefined,practice);
+    },paid,index,crop,undefined,practice,tractor,size);
   }
 
   private parts(el: HTMLElement) {
@@ -259,6 +278,6 @@ export class Workshop {
   }
 
   private garage(el:HTMLElement){
-    fleetPage(el,id=>{this.elevatorMode=id;this.show("parts");});
+    fleetPage(el,id=>{this.elevatorMode=id==='t40'?'tractor':id;this.show("parts");if(id==='t40'||id==='tractor')this.root.querySelector<HTMLButtonElement>(`[data-tractor-model="${id==='t40'?'t40':'t18'}"]`)?.click();},this.data);
   }
 }

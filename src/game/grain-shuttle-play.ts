@@ -16,7 +16,7 @@ export function playGrainShuttle(root:HTMLElement,plot:'small'|'large',back:()=>
  const host=root.querySelector<HTMLElement>('.farm-play')!,svg=host.querySelector('svg')!,scene=host.querySelector<HTMLElement>('.farm-play-scene')!,world=host.querySelector('.shuttle-world')!,action=host.querySelector<HTMLButtonElement>('.shuttle-action')!,hint=host.querySelector<HTMLElement>('.farm-interaction')!;
  const canvas=document.createElement('canvas');canvas.className='farm-native-world';scene.classList.add('farm-native-scene');scene.prepend(canvas);const nativeView=new FarmWorldView(canvas,plot==='small'?0:3);
  host.querySelector('.shuttle-background')!.innerHTML='';
- let width=1000,height=600,zoom=1;const fit=()=>{nativeView.resize();zoom=sim.area==='field'?farmFieldCamera(scene.clientWidth,32,plot==='small'?64:100,32).zoom:scene.clientWidth<720?.95:Math.min(1.55,scene.clientWidth/1000);width=scene.clientWidth/zoom;height=scene.clientHeight/zoom;svg.setAttribute('viewBox',`0 0 ${width} ${height}`);};const resize=new ResizeObserver(fit);resize.observe(scene);fit();let shownArea=sim.area;
+ let width=1000,height=600,zoom=1;const fit=()=>{nativeView.resize();zoom=sim.area==='field'?farmFieldCamera(scene.clientWidth,32,plot==='small'?64:100,32).zoom:scene.clientWidth<720?.75:Math.min(1.55,scene.clientWidth/1000);width=scene.clientWidth/zoom;height=scene.clientHeight/zoom;svg.setAttribute('viewBox',`0 0 ${width} ${height}`);};const resize=new ResizeObserver(fit);resize.observe(scene);fit();let shownArea=sim.area;
  const clear=()=>{keys.clear();pointers.clear();};
  const pause=()=>{paused=!paused;clear();host.querySelector('.shuttle-pause')!.textContent=paused?'Continuă':'Pauză';};
  host.querySelector<HTMLButtonElement>('.shuttle-back')!.onclick=back;host.querySelector<HTMLButtonElement>('.shuttle-done')!.onclick=()=>{if(!saved&&sim.phase==='finished')saved=save();if(saved)back();};host.querySelector<HTMLButtonElement>('.shuttle-pause')!.onclick=pause;const act=()=>{if(!paused&&(sim.canEnter||sim.canExit))sim.action();};const couple=()=>{if(!paused&&sim.phase==='park'&&sim.canAct)sim.action();};const pipe=()=>{if(!paused)sim.togglePipe();};const unload=()=>{if(!paused&&sim.phase==='drive'&&sim.canAct&&((sim.area==='field'&&sim.aligned&&sim.auger>.99)||(sim.atDepot&&sim.load>0)))sim.action();};action.onclick=act;
@@ -32,7 +32,7 @@ export function playGrainShuttle(root:HTMLElement,plot:'small'|'large',back:()=>
   if(!paused){clock+=dt;sim.step(dt,(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0)+[...pointers.values()].reduce((a,b)=>a+b,0),keys.has('Space'));}
   if(shownArea!==sim.area){shownArea=sim.area;fit();clear();}
   const ppm=32,scale=.448,ground=height*.84;
-  const tractorX=sim.x*ppm,camera=tractorX+90-width/2;
+  const tractorX=sim.x*ppm,camera=tractorX+(scene.clientWidth<720?-55*sim.facing:90)-width/2;
   const rear=sim.x+111*.014*sim.facing,front=sim.x+317*.014*sim.facing,slope=(sim.ground(front)-sim.ground(rear))/(front-rear),angle=Math.atan(slope);
   const elevation=sim.area==='field'?0:(sim.ground(rear)-slope*111*.014*sim.facing)*ppm,y=ground+elevation;
   wheelTravel+=(sim.x-oldX)*ppm/scale*sim.facing;

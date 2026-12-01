@@ -5,6 +5,8 @@ import { cleanHay, type HaySave } from "../engine/hay";
 import { STICKERS, GLOWS, GLOW_EFFECTS, type Appearance } from "../engine/appearance";
 import { cleanDamage, cleanWheelDamage, type Dent, type WheelDamage } from "../engine/damage";
 import { DEFAULT_SETUP, ENGINES, type Engine, type Setup, type Suspension } from "../engine/setup";
+import { PICKUP_STICKERS } from './pickup-stickers';
+import type { PickupOptions } from './wheat-delivery-play';
 
 export interface Invention {
   wheelDamage?: WheelDamage[];
@@ -17,6 +19,7 @@ export interface Invention {
   setup?: Setup;
 }
 export interface WorkshopSave {
+  pickup?: PickupOptions;
   harvestedPlots?: ("small" | "large")[];
   harvestCompleted?: ("small" | "large")[];
   hay?: HaySave;
@@ -38,12 +41,14 @@ export interface WorkshopSave {
   engines?: Engine[];
 }
 const KEY = "rivet-island:workshop:v1";
+const clampPickup=(value:unknown,min:number,max:number,fallback:number)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
 export function loadWorkshop(): WorkshopSave {
   const empty: WorkshopSave = { inventions: [], selected: null, completed: [], activeOrder: 0, coins: 0, engineLevel: 0, suspensions: ["road"], setup: { ...DEFAULT_SETUP } };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (!s || !Array.isArray(s.inventions)) return empty;
     return {
+      pickup: {extended:s.pickup?.extended===true,color:s.pickup?.color==='blue'||s.pickup?.color==='green'?s.pickup.color:'coral',sticker:PICKUP_STICKERS.some(item=>item.id===s.pickup?.sticker)?s.pickup.sticker:'none',stickerX:clampPickup(s.pickup?.stickerX,-95,115,33),stickerY:clampPickup(s.pickup?.stickerY,-72,-30,-49),stickerAngle:clampPickup(s.pickup?.stickerAngle,-180,180,0),stickerScale:clampPickup(s.pickup?.stickerScale,.4,1.3,1)},
       harvestedPlots: Array.isArray(s.harvestedPlots) ? s.harvestedPlots.filter((p:unknown) => p === "small" || p === "large") : [],
       harvestCompleted: Array.isArray(s.harvestCompleted) ? s.harvestCompleted.filter((p:unknown) => p === "small" || p === "large") : [],
       hay: cleanHay(s.hay),

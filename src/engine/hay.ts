@@ -23,6 +23,12 @@ export function deliverHay(save:WorkshopSave) {
   const hay=save.hay;if(!hay||hay.stage!=="baled"||hay.bales<1)return false;
   hay.storedBales=(hay.storedBales??0)+hay.bales;hay.bales=0;return true;
 }
+export function sellHayBales(save:WorkshopSave) {
+  if (!save.hay || save.hay.storedBales < 3) return false;
+  save.hay.storedBales -= 3;
+  save.coins += 180;
+  return true;
+}
 export function depositReplayBales(save:WorkshopSave,bales:number) {
   if(!Number.isInteger(bales)||bales<1)return false;
   const hay=save.hay??=cleanHay(null);hay.storedBales=(hay.storedBales??0)+bales;return true;

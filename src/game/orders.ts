@@ -3,7 +3,7 @@ import { missionRoute } from "./mission-route";
 import { courseTunnels } from "../engine/courses";
 import { styledDoodle } from "./cosmetics";
 import { MISSIONS } from "../engine/missions";
-import { chapterForMission, chapterProgress, missionUnlocked } from "../engine/chapters";
+import { CHAPTERS, chapterForMission, chapterProgress, missionUnlocked } from "../engine/chapters";
 import type { WorkshopSave } from "./garage";
 import { missionReadiness } from "../engine/mission-readiness";
 import { farmMissionBoard } from "./farm-mission-board";
@@ -11,7 +11,7 @@ import type { FarmCycleJob } from "./farm-cycle-play";
 import type { CropId } from "../engine/farm-cycle";
 import type { HayJob } from "../engine/hay";
 
-export function ordersPanel(root: HTMLElement, data: WorkshopSave, accept: (index: number) => void, initial = data.activeOrder, startFarm?: (index:number, crop?:CropId, practice?:boolean) => void, initialFarm = true, buyFarm?: (id:string)=>boolean, startCycle?:(job:FarmCycleJob,practice?:boolean,crop?:CropId)=>void, startHay?:(job:HayJob,practice?:boolean)=>void, haulHay?:(practice?:boolean)=>void, initialDelivery = false) {
+export function ordersPanel(root: HTMLElement, data: WorkshopSave, accept: (index: number) => void, initial = data.activeOrder, startFarm?: (index:number, crop?:CropId, practice?:boolean, tractor?:"t18"|"t40", size?:"t18"|"t40") => void, initialFarm = true, buyFarm?: (id:string)=>boolean, startCycle?:(job:FarmCycleJob,practice?:boolean,crop?:CropId)=>void, startHay?:(job:HayJob,practice?:boolean)=>void, haulHay?:(practice?:boolean)=>void, initialDelivery = false, sellBales?:(practice?:boolean)=>void) {
   let farmSelected = initialFarm && !initialDelivery;
   let deliverySelected = initialDelivery;
   let active = Math.max(0, Math.min(MISSIONS.length - 1, initial));
@@ -23,12 +23,18 @@ export function ordersPanel(root: HTMLElement, data: WorkshopSave, accept: (inde
   root.querySelector(".jobs-heading")!.after(intro);
   const locked = (i: number) => !missionUnlocked(i, data.completed);
   const render = () => {
-    root.querySelector<HTMLElement>(".jobs-board")!.dataset.region = farmSelected ? "farm" : "village";
+    root.querySelector<HTMLElement>(".jobs-board")!.dataset.region = deliverySelected ? "delivery" : farmSelected ? "farm" : "village";
     root.querySelectorAll('.farm-shop-open,.farm-storage-open,.farm-shop').forEach(el=>el.remove());
     if(!intro.isConnected)root.querySelector('.jobs-heading')!.after(intro);
     intro.hidden=farmSelected||deliverySelected;
     chapter = chapterForMission(active);
     chapterTabs.innerHTML = "";
+    for (const item of CHAPTERS) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = `Capitolul ${item.number}`;
+      b.setAttribute("aria-pressed", String(!farmSelected && !deliverySelected && chapter === item));
+      b.onclick = () => { farmSelected = false; deliverySelected = false; active = item.start; render(); };
+      chapterTabs.append(b);
+    }
     if(startCycle){
       const delivery=document.createElement('button');delivery.type='button';delivery.dataset.deliveryOrders='';delivery.textContent='Livr\u0103ri \u00een sat';delivery.setAttribute('aria-pressed',String(deliverySelected));
       delivery.onclick=()=>{farmSelected=false;deliverySelected=true;render();};chapterTabs.prepend(delivery);
@@ -43,7 +49,7 @@ export function ordersPanel(root: HTMLElement, data: WorkshopSave, accept: (inde
     root.querySelector(".farm-shop-open")?.remove();
     root.querySelector(".farm-storage-open")?.remove();
     root.querySelector(".farm-shop")?.remove();
-    if(deliverySelected&&startCycle){villageDeliveries(root,data,(practice,crop)=>startCycle('delivery',practice,crop));return;}
+    if(deliverySelected&&startCycle){villageDeliveries(root,data,(practice,crop)=>startCycle('delivery',practice,crop),sellBales);return;}
     const count = chapterProgress(data.completed, chapter);
     root.querySelector(".jobs-heading span")!.textContent = `CAPITOLUL ${chapter.number} - ${chapter.episodes.length} ${chapter.episodes.length === 1 ? "MISIUNE DISPONIBILA" : "MISIUNI"}`;
     root.querySelector(".jobs-heading h2")!.textContent = chapter.title;

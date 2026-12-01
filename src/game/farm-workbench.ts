@@ -1,6 +1,6 @@
 import { FARM_EQUIPMENT, farmOwned } from "../engine/farm-contracts";
 import type { WorkshopSave } from "./garage";
-import { FARM_TOOLS, TRACTOR_COLOURS, TRACTOR_MODELS, farmToolArt, tractorScene, type FarmTool, type TractorModel } from "./tractor-art";
+import { FARM_TOOLS, TRACTOR_COLOURS, TRACTOR_MODELS, farmToolArt, tractorScene, setFrontLoaderPose, type FarmTool, type TractorModel } from "./tractor-art";
 
 interface FarmPreview { model: TractorModel; tool: FarmTool | null; colour: string; lifted: boolean }
 const KEY = "rivet-island:farm-preview:v1";
@@ -14,20 +14,23 @@ function readPreview(): FarmPreview {
 
 export function farmWorkbench(root: HTMLElement, data: WorkshopSave, buy: (id:string)=>boolean) {
   let state = readPreview();
-  if(!farmOwned(data,state.model))state.model="t18";
   let field = false;
   let running = false;
+  let loaderDown = false;
+  let toolModel: TractorModel = "t18";
+  let toolCategory: "t18" | "t40" | "hay" = state.tool && ["mower","rake","baler"].includes(state.tool) ? "hay" : "t18";
   root.innerHTML = `<section class="farm-workbench" aria-label="Model de tractor și accesorii agricole">
-    <div class="farm-showroom"><header><div><span>ATELIER AGRICOL · UTILAJELE COOPERATIVEI</span><h2><b class="farm-model-name"></b><span class="farm-model-description"></span></h2></div><b>T18 / T40 · MIC / LAT</b></header>
-      <div class="farm-models" role="group" aria-label="Alege modelul de tractor"></div>
-      <div class="farm-demo-controls" role="group" aria-label="Demonstrație agricolă"><button type="button" data-farm-view aria-pressed="false">Vezi pe câmp</button><button type="button" data-farm-run disabled aria-pressed="false">Pornește demonstrația</button></div>
+    <div class="farm-showroom"><header><div><span>ATELIER AGRICOL · UTILAJELE COOPERATIVEI</span><h2><b class="farm-model-name"></b><span class="farm-model-description"></span></h2></div><div class="farm-models" role="group" aria-label="Alege modelul de tractor"></div></header>
+      <button type="button" class="pill farm-buy-tractor" hidden></button>
       <div class="farm-scene"></div>
+      <div class="farm-demo-controls" role="group" aria-label="Demonstrație agricolă"><button type="button" data-farm-view aria-pressed="false">Vezi pe câmp</button><button type="button" data-farm-run disabled aria-pressed="false">Pornește demonstrația</button><button type="button" data-front-loader>Coboară frontalul</button></div>
       <div class="farm-mounted-summary" role="status"><span class="farm-hitch-dot" aria-hidden="true"></span><div><small>PRINDERE SPATE</small><strong></strong><p></p></div></div>
       <footer><div class="farm-paint"><span>Culoare</span></div><span>Față · suport pentru accesorii viitoare</span></footer>
     </div>
     <aside class="farm-equipment"><header><div><small>ECHIPEAZĂ TRACTORUL</small><h3>Alege un utilaj</h3></div><button class="farm-detach" type="button">Demontează</button></header>
-      <div class="farm-equipment-list" role="group" aria-label="Utilaj montat în spatele tractorului"></div>
+      <div class="farm-tool-size" role="group" aria-label="Alege categoria utilajelor"><span class="farm-tool-size-label">ALEGE UTILAJUL</span><div class="farm-tool-size-options"><button type="button" data-tool-category="t18"><b>Parcelă mică</b><small>Plug · disc · semănătoare</small></button><button type="button" data-tool-category="t40"><b>Câmp mare</b><small>Utilaje late</small></button><button type="button" data-tool-category="hay"><b>Fân</b><small>Cositoare · greblă · balotieră</small></button></div></div><div class="farm-equipment-list" role="group" aria-label="Utilaj montat în spatele tractorului"></div>
       <div class="farm-lift-control"><div><b>Poziția utilajului</b><span></span></div><button type="button"></button></div>
+      <button type="button" class="pill farm-buy-tool" hidden></button>
       <p class="farm-preview-note">Pe câmp, coboară utilajul și pornește demonstrația: vezi iarba cosită, brazda greblată sau balotul lăsat în urmă.</p>
     </aside></section>`;
   const scene = root.querySelector<HTMLElement>(".farm-scene")!;
@@ -35,24 +38,44 @@ export function farmWorkbench(root: HTMLElement, data: WorkshopSave, buy: (id:st
   const paint = root.querySelector<HTMLElement>(".farm-paint")!;
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* Preview stays usable when storage is unavailable. */ } };
   const update = () => {
-    const tool = FARM_TOOLS.find(t => t.id === state.tool);
     const model = TRACTOR_MODELS.find(m => m.id === state.model)!;
+    toolModel = toolCategory === "t40" ? "t40" : "t18";
+    root.querySelectorAll<HTMLButtonElement>("[data-tool-category]").forEach(button => {
+      button.hidden = false;
+      button.setAttribute("aria-pressed", String(button.dataset.toolCategory === toolCategory));
+    });
+    if (state.tool && (toolCategory === "hay") !== ["mower","rake","baler"].includes(state.tool)) state.tool = null;
+    const tool = FARM_TOOLS.find(t => t.id === state.tool);
     root.querySelector(".farm-model-name")!.textContent = model.name;
     root.querySelector(".farm-model-description")!.textContent = model.description;
     root.querySelectorAll<HTMLButtonElement>("[data-tractor-model]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tractorModel === state.model)));
     root.querySelectorAll<SVGElement>("[data-farm-art]").forEach(svg => {
-      svg.innerHTML = farmToolArt(svg.dataset.farmArt as FarmTool, state.model);
-      svg.ownerSVGElement?.setAttribute("viewBox", state.model === "t18" && ["plough","disc","seeder"].includes(svg.dataset.farmArt??"") ? "-240 -100 270 180" : "-355 -110 385 230");
+      svg.innerHTML = farmToolArt(svg.dataset.farmArt as FarmTool, toolModel);
+      svg.ownerSVGElement?.setAttribute("viewBox", toolModel === "t18" && ["plough","disc","seeder"].includes(svg.dataset.farmArt??"") ? "-240 -100 270 180" : "-385 -110 415 230");
     });
-    root.querySelector('[data-farm-tool="trailer"] b')!.textContent = state.model === "t18" ? "Cărucior" : "Remorcă";
+    root.querySelector('[data-farm-tool="trailer"] b')!.textContent = toolModel === "t18" ? "Cărucior" : "Remorcă";
     root.querySelectorAll<HTMLButtonElement>("[data-tractor-model]").forEach(b=>{
       const item=FARM_EQUIPMENT.find(i=>i.id===b.dataset.tractorModel)!;
-      b.textContent=farmOwned(data,item.id)?item.name:`Cump?rOK ${item.name} - ${item.price} monede`;
-      b.disabled=!farmOwned(data,item.id)&&data.coins<item.price;
+      b.textContent=farmOwned(data,item.id)?item.name:`${item.name} · ${item.price} monede`;
+      b.disabled=false;
     });
-    if(state.tool && !farmOwned(data,state.model==="t40"&&["plough","disc","seeder"].includes(state.tool)?`wide-${state.tool}`:state.tool))state.tool=null;
+    const tractorItem=FARM_EQUIPMENT.find(i=>i.id===state.model)!;
+    const buyTractor=root.querySelector<HTMLButtonElement>(".farm-buy-tractor")!;
+    buyTractor.hidden=farmOwned(data,state.model);
+    buyTractor.textContent=`Cumpără ${tractorItem.name} · ${tractorItem.price} monede`;
+    buyTractor.disabled=data.coins<tractorItem.price;
+    buyTractor.onclick=()=>{if(buy(state.model))update();};
     scene.dataset.model = state.model;
-    scene.innerHTML = tractorScene(state.tool, state.colour, state.lifted, field, state.model);
+    scene.innerHTML = tractorScene(state.tool, state.colour, state.lifted, field, state.model, toolModel);
+    // Both models use the same camera, so the workshop does not shift when switching tractors.
+    scene.querySelector("svg")!.setAttribute("viewBox", state.tool ? "35 95 965 340" : "320 95 680 340");
+    const loaderButton = root.querySelector<HTMLButtonElement>("[data-front-loader]")!;
+    loaderButton.hidden = state.model !== "t40";
+    loaderButton.textContent = loaderDown ? "Ridică frontalul ↑" : "Coboară frontalul ↓";
+    loaderButton.setAttribute("aria-pressed", String(loaderDown));
+    if (state.model === "t40") {
+      setFrontLoaderPose(scene, loaderDown);
+    }
     scene.classList.toggle("farm-running", field && running);
     const view = root.querySelector<HTMLButtonElement>("[data-farm-view]")!;
     view.textContent = field ? "Înapoi în atelier" : "Vezi pe câmp";
@@ -65,14 +88,23 @@ export function farmWorkbench(root: HTMLElement, data: WorkshopSave, buy: (id:st
     root.querySelector(".farm-mounted-summary p")!.textContent = tool ? `${tool.hitch} · ${tool.id === "trailer" ? "Cuplată pentru transport" : state.lifted ? "Ridicat pentru deplasare" : "Coborât în poziția de lucru"}` : "Alege plugul, discul, remorca sau semănătoarea din listă.";
     root.querySelectorAll<HTMLButtonElement>("[data-farm-tool]").forEach(button => {
       const selected = button.dataset.farmTool === state.tool;
+      const hayTool = ["mower","rake","baler"].includes(button.dataset.farmTool ?? "");
+      button.hidden = (toolCategory === "hay") !== hayTool;
       button.setAttribute("aria-pressed", String(selected));
       const toolId=button.dataset.farmTool!;
-      const id=state.model==="t40"&&["plough","disc","seeder"].includes(toolId)?`wide-${toolId}`:toolId;
+      const id=toolModel==="t40"&&["plough","disc","seeder"].includes(toolId)?`wide-${toolId}`:toolId;
       const item=FARM_EQUIPMENT.find(v=>v.id===id);
       const owned=farmOwned(data,id);
-      button.disabled=!owned&&(!item||data.coins<item.price);
-      button.querySelector(".farm-tool-state")!.textContent=owned?(selected?"Montat":"Monteaz\u0103"):`Cump\u0103r\u0103 \u00b7 ${item?.price??0} monede`;
+      button.disabled=false;
+      button.querySelector(".farm-tool-state")!.textContent=owned?(selected?"Montat":"Montează"):`${selected?"Montat de probă":"Montează de probă"} · ${item?.price??0} monede`;
     });
+    const selectedId=state.tool && toolModel==="t40"&&["plough","disc","seeder"].includes(state.tool)?`wide-${state.tool}`:state.tool;
+    const selectedItem=FARM_EQUIPMENT.find(i=>i.id===selectedId);
+    const buyTool=root.querySelector<HTMLButtonElement>(".farm-buy-tool")!;
+    buyTool.hidden=!selectedItem||farmOwned(data,selectedItem.id);
+    buyTool.textContent=selectedItem?`Cumpără ${selectedItem.name} · ${selectedItem.price} monede`:"";
+    buyTool.disabled=!selectedItem||data.coins<selectedItem.price;
+    buyTool.onclick=()=>{if(selectedItem&&buy(selectedItem.id))update();};
     root.querySelectorAll<HTMLButtonElement>("[data-tractor-colour]").forEach(b => {
       b.hidden = false;
       b.setAttribute("aria-pressed", String(b.dataset.tractorColour === state.colour));
@@ -88,7 +120,6 @@ export function farmWorkbench(root: HTMLElement, data: WorkshopSave, buy: (id:st
     const button = document.createElement("button"); button.type = "button"; button.dataset.tractorModel = model.id;
     button.textContent = `${String(i + 1).padStart(2, "0")} · ${model.name} — ${model.id === "t18" ? "Clasic" : "Universal"}`;
     button.onclick = () => {
-      if(!farmOwned(data,model.id)&&!buy(model.id))return;
       state = { ...state, model: model.id, tool:null }; persist(); update();
     };
     root.querySelector(".farm-models")!.append(button);
@@ -100,9 +131,7 @@ export function farmWorkbench(root: HTMLElement, data: WorkshopSave, buy: (id:st
     button.querySelector("small")!.textContent = tool.use;
     button.title = tool.hitch;
     button.onclick = () => {
-      const id=state.model==="t40"&&["plough","disc","seeder"].includes(tool.id)?`wide-${tool.id}`:tool.id;
-      if(!farmOwned(data,id)&&!buy(id))return;
-      state = { ...state, tool: tool.id }; persist(); update();
+      state = { ...state, model: toolModel==="t40" ? "t40" : state.model, tool: tool.id }; persist(); update();
     };
     list.append(button);
   }
@@ -112,8 +141,10 @@ export function farmWorkbench(root: HTMLElement, data: WorkshopSave, buy: (id:st
     b.onclick = () => { state = { ...state, colour }; persist(); update(); }; paint.append(b);
   }
   root.querySelector<HTMLButtonElement>(".farm-detach")!.onclick = () => { state = { ...state, tool: null }; persist(); update(); };
+  root.querySelectorAll<HTMLButtonElement>("[data-tool-category]").forEach(button => { button.onclick = () => { toolCategory = button.dataset.toolCategory as typeof toolCategory; update(); persist(); }; });
   root.querySelector<HTMLButtonElement>(".farm-lift-control button")!.onclick = () => { state = { ...state, lifted: !state.lifted }; persist(); update(); };
   root.querySelector<HTMLButtonElement>("[data-farm-view]")!.onclick = () => { field = !field; running = false; update(); };
   root.querySelector<HTMLButtonElement>("[data-farm-run]")!.onclick = () => { running = !running; update(); };
+  root.querySelector<HTMLButtonElement>("[data-front-loader]")!.onclick = () => { loaderDown = !loaderDown; update(); };
   update();
 }

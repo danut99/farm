@@ -28,9 +28,16 @@ export const CHAPTER_TWO = {
 export const CHAPTERS = [CHAPTER_ONE, CHAPTER_TWO];
 export function chapterForMission(index: number) { return index >= CHAPTER_TWO.start ? CHAPTER_TWO : CHAPTER_ONE; }
 
+// Keep the full mission board available while working locally.  `MODE` is
+// deliberately checked instead of `DEV`, since Vite also marks test runs as
+// development-like and those must still exercise the normal progression.
+export const developmentMissionAccess = import.meta.env.MODE === "development";
+
 export function missionUnlocked(index: number, completed: string[]) {
+  if (index < 0 || index >= MISSIONS.length) return false;
+  if (developmentMissionAccess) return true;
   if (index >= CHAPTER_TWO.start && !MISSIONS.slice(0, CHAPTER_TWO.start).every(m => completed.includes(m.course.id))) return false;
-  return index >= 0 && index < MISSIONS.length && (index === 0 || completed.includes(MISSIONS[index].course.id) || completed.includes(MISSIONS[index - 1].course.id));
+  return index === 0 || completed.includes(MISSIONS[index].course.id) || completed.includes(MISSIONS[index - 1].course.id);
 }
 
 export function chapterProgress(completed: string[], chapter = CHAPTER_ONE) {

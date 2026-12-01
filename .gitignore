@@ -3,4 +3,4 @@ dist
 *.tsbuildinfo
 .DS_Store
 debug.out.txt
-.tmp/
+tmp-edge-check/

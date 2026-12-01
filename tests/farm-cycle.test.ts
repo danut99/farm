@@ -27,13 +27,11 @@ it("lets the player summon the trailer instead of repeating the return journey",
  expect(h.stored).toBeCloseTo(3);expect(h.tank).toBe(0);expect(h.augerOpen).toBe(0);
 });
 function data(){vi.stubGlobal("localStorage",{getItem:()=>null});return loadWorkshop();}
-it("grows over time and requires the full preparation cycle again after harvest",()=>{
+it("is ready immediately and requires the full preparation cycle again after harvest",()=>{
  const s=data();
  advanceFarmCrop(s,{plot:"small",tool:"seeder"});expect(s.farmCycle?.small).toBe("empty");
  for(const tool of ["plough","disc","seeder"] as const)advanceFarmCrop(s,{plot:"small",tool});
- expect(s.farmCycle?.small).toBe("growing");expect(bankHarvest(s,"small")).toBe(false);
- advanceFarmCrop(s);expect(s.farmCycle?.small).toBe("growing");
- s.farmCycle!.readyAt.small=Date.now()-1;expect(farmCycle(s).small).toBe("ready");
+ expect(s.farmCycle?.small).toBe("ready");expect(farmCycle(s).small).toBe("ready");
  expect(bankHarvest(s,"small")).toBe(true);expect(s.farmCycle?.grain).toBe(6);expect(bankHarvest(s,"small")).toBe(false);
  advanceFarmCrop(s,{plot:"small",tool:"seeder"});expect(s.farmCycle?.small).toBe("empty");
  expect(sellFarmDelivery(s,6,4)).toBe(true);expect(s.coins).toBe(180);expect(s.farmCycle?.grain).toBe(0);
@@ -43,9 +41,9 @@ it("integrates crop growth with actual contract payments and unlocks expansion a
  const s=data();s.farmEquipment=["disc","seeder"];
  expect(completeFarmContract(s,0)).toBe(true);expect(s.farmCycle?.small).toBe("ploughed");
  expect(completeFarmContract(s,1)).toBe(true);expect(s.farmCycle?.small).toBe("cultivated");
- expect(completeFarmContract(s,2)).toBe(true);expect(s.farmCycle?.small).toBe("growing");
+ expect(completeFarmContract(s,2)).toBe(true);expect(s.farmCycle?.small).toBe("ready");
  expect(farmUnlocked(s,3)).toBe(false);
- payout(s,"neighbour-delivery",1,30);expect(s.farmCycle?.small).toBe("growing");
+ payout(s,"neighbour-delivery",1,30);expect(s.farmCycle?.small).toBe("ready");
  s.farmCycle!.readyAt.small=Date.now()-1;expect(farmCycle(s).small).toBe("ready");
  expect(bankHarvest(s,"small")).toBe(true);expect(farmUnlocked(s,3)).toBe(true);
  expect(sellFarmDelivery(s,6,6)).toBe(true);expect(farmUnlocked(s,3)).toBe(true);
@@ -90,13 +88,13 @@ it("persists inventory and does not lock out previously completed large-field co
  expect(cleanFarmCycle({grain:-10,deliveries:NaN,small:"broken"})).toEqual(cleanFarmCycle(null));
  s.completed=["farm-large-plough-v1"];s.farmCycle=cleanFarmCycle(null);expect(farmUnlocked(s,3)).toBe(true);
 });
-it("buys seeds, requires stock and records the chosen crop and its growth deadline",()=>{
+it("buys seeds, requires stock and makes the chosen crop ready",()=>{
  const s=data();s.farmEquipment=["disc","seeder"];s.completed=["farm-first-furrow-v1","farm-orchard-disc-v1"];
  s.farmCycle={...cleanFarmCycle(null),small:"cultivated"};
  expect(completeFarmContract(s,2,0,"corn")).toBe(false);
  s.coins=CROPS.find(c=>c.id==="corn")!.price;expect(buySeeds(s,"corn")).toBe(true);
- const now=Date.now();expect(completeFarmContract(s,2,0,"corn")).toBe(true);
- expect(s.farmCycle.seeds.corn).toBe(0);expect(s.farmCycle.crops.small).toBe("corn");expect(s.farmCycle.readyAt.small).toBeGreaterThan(now);
+ expect(completeFarmContract(s,2,0,"corn")).toBe(true);
+ expect(s.farmCycle.seeds.corn).toBe(0);expect(s.farmCycle.crops.small).toBe("corn");expect(s.farmCycle.small).toBe("ready");
 });
 it("keeps harvested crops waiting for tractor transport across reloads and banks them once",()=>{
  const storage=new Map<string,string>();vi.stubGlobal("localStorage",{getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,v)});
@@ -114,10 +112,10 @@ it("stores harvested crops separately and retains unclassified legacy harvests",
  saveWorkshop(s);const saved=loadWorkshop().farmCycle!;expect(saved.grain).toBe(23);expect(saved.stock).toEqual({wheat:0,corn:6,sunflower:12});
 });
 
-it("deposits a replayed transport without changing a growing crop or live harvest",()=>{
+it("deposits a replayed transport while making a previously growing crop ready",()=>{
  const s=loadWorkshop();s.farmCycle=cleanFarmCycle({small:"growing",readyAt:{small:Date.now()+60000},crops:{small:"corn"}});s.harvestedPlots=["large"];
  expect(depositReplayHarvest(s,"small","corn")).toBe(true);
- expect(s.farmCycle.grain).toBe(6);expect(s.farmCycle.stock.corn).toBe(6);expect(s.farmCycle.small).toBe("growing");expect(s.harvestedPlots).toEqual(["large"]);
+ expect(s.farmCycle.grain).toBe(6);expect(s.farmCycle.stock.corn).toBe(6);expect(s.farmCycle.small).toBe("ready");expect(s.harvestedPlots).toEqual(["large"]);
 });
 
 it("requires the chosen seeds for either plot before sowing",()=>{

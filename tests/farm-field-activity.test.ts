@@ -1,5 +1,14 @@
 import { expect, it, vi, afterEach } from "vitest";
 import { FarmMission } from "../src/engine/farm-mission";
+
+it("turns the wide plough on the small plot",()=>{
+ const sim=new FarmMission(0,true,true,true,undefined,"t40","t40");
+ sim.attached=true;sim.fieldEntered=true;sim.raised=true;sim.facing=-1;
+ expect(sim.needsPloughTurn).toBe(true);
+ expect(sim.turnPlough()).toBe(true);
+ expect(sim.needsPloughTurn).toBe(false);
+ sim.raised=false;expect(sim.turnPlough()).toBe(false);
+});
 import { farmApproachGround, farmBridgeSpan } from "../src/engine/farm-approach";
 import { fieldDepth } from "../src/game/farm-field-scene";
 import { nextFarmActivity } from "../src/engine/farm-journey";
@@ -91,11 +100,12 @@ it("plays all six multi-strip activities with manual turns, services, tool lifti
     continue;
    }
    const event=s.pendingEvent;
-   if(event&&Math.abs(s.contactX-event.x)<.3){
+   if(event&&Math.abs(s.stoneFrontX-event.x)<.3){
     s.step(1/60,0,true);
-    if(Math.abs(s.speed)<.2){if(!s.raised)s.action();if(s.canService)s.action();}
+    if(Math.abs(s.speed)<.2){if(!s.raised)s.action();s.frontLoaderDown=true;if(s.canService)s.action();}
     continue;
    }
+   if(s.needsPloughTurn)s.turnPlough();
    if(s.raised&&s.canLower)s.action();
    if(s.requiresPower&&!s.powered)s.togglePower();
    s.step(1/60,s.facing);
@@ -105,6 +115,24 @@ it("plays all six multi-strip activities with manual turns, services, tool lifti
   expect(s.progress).toBe(1);expect(s.qualityBonus).toBe(50);
   expect(frames/60).toBeGreaterThan(index<3?30:100);
  }
+});
+
+it("requires the reversible plough to be turned before working the opposite direction",()=>{
+ const s=new FarmMission(3,true,true);
+ s.x=s.plot.end;s.raised=true;
+ expect(s.turnToStrip(1)).toBe(true);
+ expect(s.needsPloughTurn).toBe(true);
+ expect(s.toggleLift()).toBe(false);
+ expect(s.working).toBe(false);
+ expect(s.turnPlough()).toBe(true);
+ expect(s.needsPloughTurn).toBe(false);
+ expect(s.toggleLift()).toBe(true);
+ expect(s.working).toBe(true);
+ expect(s.turnPlough()).toBe(false);
+});
+
+it("keeps all field activities free of stone obstacles",()=>{
+ for(const index of [0,1,2,3,4,5]) expect(new FarmMission(index,false,true).events).toEqual([]);
 });
 
 it("hands in each orchard activity and finishes only after returning and uncoupling its implement",()=>{
@@ -130,7 +158,7 @@ it("recommends the next actual activity from crop and delivery progress",()=>{
  vi.stubGlobal("localStorage",{getItem:()=>null});const s=loadWorkshop();
  expect(nextFarmActivity(s).activity).toBe(0);
  s.farmCycle={...farmCycle(s),small:"growing",readyAt:{small:Date.now()+60000,large:0}};
- expect(nextFarmActivity(s).activity).toBe(0);
+ expect(nextFarmActivity(s).activity).toBe("small");
  s.farmCycle.small="ready";expect(nextFarmActivity(s).activity).toBe("small");
  s.farmCycle.grain=6;expect(nextFarmActivity(s).activity).not.toBe("delivery");
 });
