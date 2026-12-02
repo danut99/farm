@@ -1,91 +1,235 @@
 ﻿/* Reserve space for controls so they never cover the tractor or field. */
 .workshop[data-farm-playing="true"] .farm-field-activity > header {
-  position: relative; inset: auto; z-index: 4; flex: none;
-  display: flex; align-items: center; gap: 8px; min-height: 48px;
-  padding: 6px 12px; background: #355e48; border-bottom: 2px solid #244839;
+  position: relative;
+  inset: auto;
+  z-index: 4;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background: #355e48;
+  border-bottom: 2px solid #244839;
   pointer-events: auto;
 }
 
 .workshop[data-farm-playing="true"] .farm-field-activity .farm-play-scene {
-  flex: 1 1 0; height: auto; min-height: 0;
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
 }
 .workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls {
-  position: absolute; inset: 108px auto auto 12px; z-index: 5;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
-  width: auto; max-width: min(250px, 42%); max-height: 40%; overflow-y: auto;
-  padding: 0; border: 0; border-radius: 0; background: transparent;
+  position: absolute;
+  inset: 108px auto auto 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: auto;
+  max-width: min(250px, 42%);
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
-.workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls:not(:has(button:not([hidden]))) { display: none; }
+.workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls:not(:has(button:not([hidden]))) {
+  display: none;
+}
 .workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls button {
-  flex: 0 0 auto; min-height: 36px; max-width: 100%; padding: 6px 9px;
-  background: #fff8e6eF; font-size: 12px; white-space: normal; text-align: left;
+  flex: 0 0 auto;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 9px;
+  background: #fff8e6ef;
+  font-size: 12px;
+  white-space: normal;
+  text-align: left;
 }
 .workshop[data-farm-playing="true"] .farm-field-activity > footer {
-  position: relative; inset: auto; z-index: 1; flex: none;
-  display: flex; align-items: center; gap: 10px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  border: 0; border-top: 1px solid #c6d1b3; border-radius: 0;
-  background: #f0e3bc; box-shadow: none;
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  border: 0;
+  border-top: 1px solid #c6d1b3;
+  border-radius: 0;
+  background: #f0e3bc;
+  box-shadow: none;
 }
 .farm-field-activity .farm-next-step {
-  top: 10px; left: 12px; max-width: calc(100% - 24px);
+  top: 10px;
+  left: 12px;
+  max-width: calc(100% - 24px);
 }
-.farm-field-activity .farm-interaction { display: none; }
+.farm-field-activity .farm-interaction {
+  display: none;
+}
 @media (max-width: 720px) {
-  .workshop[data-farm-playing="true"] .farm-field-activity > header { min-height: 44px; padding: 5px 8px; gap: 6px; }
-  .farm-field-activity .farm-field-map { top: 48px; right: 8px; }
-  .workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls {
-    inset: 96px auto auto 8px; max-width: min(185px, 43%); padding: 0;
+  .workshop[data-farm-playing="true"] .farm-field-activity > header {
+    min-height: 44px;
+    padding: 5px 8px;
+    gap: 6px;
   }
-  .workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls button { min-height: 34px; padding: 5px 7px; font-size: 10px; }
+  .farm-field-activity .farm-field-map {
+    top: 48px;
+    right: 8px;
+  }
+  .workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls {
+    inset: 96px auto auto 8px;
+    max-width: min(185px, 43%);
+    padding: 0;
+  }
+  .workshop[data-farm-playing="true"] .farm-field-activity .farm-implement-controls button {
+    min-height: 34px;
+    padding: 5px 7px;
+    font-size: 10px;
+  }
   .workshop[data-farm-playing="true"] .farm-field-activity > footer,
   .workshop[data-farm-playing="true"] .farm-field-activity[data-view="approach"] > footer {
-    display: flex; gap: 6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   }
-  .farm-field-activity .farm-drive-buttons { flex: none; gap: 4px; }
+  .farm-field-activity .farm-drive-buttons {
+    flex: none;
+    gap: 4px;
+  }
   .farm-field-activity .farm-drive-buttons button,
-  .farm-field-activity[data-view="approach"] .farm-drive-buttons button { width: 42px; height: 44px; }
-  .farm-field-activity .farm-drive-buttons small { display: none; }
+  .farm-field-activity[data-view="approach"] .farm-drive-buttons button {
+    width: 42px;
+    height: 44px;
+  }
+  .farm-field-activity .farm-drive-buttons small {
+    display: none;
+  }
   .farm-field-activity > footer .farm-play-action,
-  .farm-field-activity[data-view="approach"] .farm-play-action { flex: 1; min-width: 0; min-height: 44px; font-size: 11px; }
-  .farm-field-activity .farm-work-gear { width: auto; min-width: 58px; min-height: 44px; }
-  .farm-field-activity .farm-turn { width: 40px; height: 40px; min-height: 40px; padding: 7px; }
-  .farm-field-activity .farm-next-step { top: 8px; left: 8px; max-width: calc(100% - 16px); }
+  .farm-field-activity[data-view="approach"] .farm-play-action {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 11px;
+  }
+  .farm-field-activity .farm-work-gear {
+    width: auto;
+    min-width: 58px;
+    min-height: 44px;
+  }
+  .farm-field-activity .farm-turn {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 7px;
+  }
+  .farm-field-activity .farm-next-step {
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+  }
 }
 
 /* Touch controls overlay the playable scene; they do not consume a separate row. */
 @media (max-width: 720px) {
   .workshop[data-farm-playing="true"] .farm-field-activity > footer,
   .workshop[data-farm-playing="true"] .farm-field-activity[data-view="approach"] > footer {
-    position: absolute; z-index: 4; inset: auto 0 0;
-    display: block; height: 110px; padding: 0; border: 0;
-    background: transparent; box-shadow: none; pointer-events: none;
+    position: absolute;
+    z-index: 4;
+    inset: auto 0 0;
+    display: block;
+    height: 110px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
   }
   .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-drive-buttons {
-    position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
-    display: flex; justify-content: space-between; pointer-events: none;
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
   }
   .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-drive-buttons button {
-    display: grid; place-items: center; width: 64px; height: 64px; padding: 0;
-    border: 3px solid #17150f; border-radius: 50%; background: #fbf6ea;
-    color: #17150f; font-size: 24px; line-height: 1; text-align: center;
-    box-shadow: 0 6px 0 #17150f; pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 3px solid #17150f;
+    border-radius: 50%;
+    background: #fbf6ea;
+    color: #17150f;
+    font-size: 24px;
+    line-height: 1;
+    text-align: center;
+    box-shadow: 0 6px 0 #17150f;
+    pointer-events: auto;
   }
-  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-drive-buttons button:last-child { background: #ff4938; }
-  .workshop[data-farm-playing="true"] .farm-field-activity > footer :is(.farm-play-action,.farm-work-gear,.farm-turn) {
-    position: absolute; bottom: calc(18px + env(safe-area-inset-bottom));
-    display: grid; place-items: center; width: 44px; height: 44px; min-width: 0; min-height: 0;
-    padding: 0; border: 2px solid #17150f; border-radius: 50%; background: #fff6da;
-    color: #17150f; font-size: 0; line-height: 1; text-align: center;
-    box-shadow: 0 3px 0 #17150f; pointer-events: auto;
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-drive-buttons button:last-child {
+    background: #ff4938;
   }
-  .farm-field-activity > footer .farm-play-action { left: calc(50% - 70px); }
-  .farm-field-activity > footer .farm-turn { left: calc(50% - 22px); }
-  .farm-field-activity > footer .farm-work-gear { left: calc(50% + 26px); }
-  .farm-field-activity > footer :is(.farm-play-action,.farm-work-gear)::after { font-size: 20px; line-height: 1; }
-  .farm-field-activity > footer .farm-play-action::after { content: '\2713'; }
-  .farm-field-activity > footer .farm-work-gear::after { content: 'L'; }
-  .farm-field-activity > footer .farm-work-gear[aria-pressed="true"] { background: #ffda68; }
-  .workshop[data-farm-playing="true"] .farm-field-activity[data-view="approach"] > footer .farm-turn { display: grid; }
-  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-work-gear[hidden] { display: none; }
-  .farm-field-activity > footer .farm-play-action:disabled { visibility: hidden; }
+  .workshop[data-farm-playing="true"]
+    .farm-field-activity
+    > footer
+    :is(.farm-play-action, .farm-work-gear, .farm-turn) {
+    position: absolute;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 2px solid #17150f;
+    border-radius: 50%;
+    background: #fff6da;
+    color: #17150f;
+    font-size: 0;
+    line-height: 1;
+    text-align: center;
+    box-shadow: 0 3px 0 #17150f;
+    pointer-events: auto;
+  }
+  .farm-field-activity > footer .farm-play-action {
+    left: calc(50% - 70px);
+  }
+  .farm-field-activity > footer .farm-turn {
+    left: calc(50% - 22px);
+  }
+  .farm-field-activity > footer .farm-work-gear {
+    left: calc(50% + 26px);
+  }
+  .farm-field-activity > footer :is(.farm-play-action, .farm-work-gear)::after {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .farm-field-activity > footer .farm-play-action::after {
+    content: "\2713";
+  }
+  .farm-field-activity > footer .farm-work-gear::after {
+    content: "L";
+  }
+  .farm-field-activity > footer .farm-work-gear[aria-pressed="true"] {
+    background: #ffda68;
+  }
+  .workshop[data-farm-playing="true"] .farm-field-activity[data-view="approach"] > footer .farm-turn {
+    display: grid;
+  }
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-work-gear[hidden] {
+    display: none;
+  }
+  .farm-field-activity > footer .farm-play-action:disabled {
+    visibility: hidden;
+  }
 }

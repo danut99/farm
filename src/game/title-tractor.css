@@ -1,3 +1,23 @@
-.title-landscape .title-tractor{position:absolute;inset:auto -1% 2% auto;width:min(72vw,920px);height:auto;overflow:visible;filter:drop-shadow(0 10px 4px #203b3555);pointer-events:none}
-@media(max-width:600px){.title-landscape .title-tractor{inset:auto 2% 5% auto;width:96%;height:auto}}
-@media(max-height:500px) and (orientation:landscape){.title-landscape .title-tractor{width:30%;bottom:0;right:1%}}
+.title-landscape .title-tractor {
+  position: absolute;
+  inset: auto -1% 2% auto;
+  width: min(72vw, 920px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 10px 4px #203b3555);
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .title-landscape .title-tractor {
+    inset: auto 2% 5% auto;
+    width: 96%;
+    height: auto;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .title-landscape .title-tractor {
+    width: 30%;
+    bottom: 0;
+    right: 1%;
+  }
+}

@@ -28,16 +28,24 @@ export interface Tunnel {
 }
 
 export interface Course {
-  farmLandscape?: { entrance:number; farmX:number;rise?:number; yard?:boolean };
+  farmLandscape?: { entrance: number; farmX: number; rise?: number; yard?: boolean };
   /** Fragile delivery: sustained tilt beyond this angle loses the load. */
   cargoTiltLimit?: number;
   construction?: boolean;
   trailerCargo?: number;
   conveyors?: { x: number; y: number; w: number; speed: number; pulse?: number }[];
   gates?: { x: number; y: number; period: number; phase?: number; unlockAfter?: number }[];
-  serviceStops?: { x: number; w: number; passedX?: number; reverse?: boolean; hold: number; label: string; kind: "load" | "switch" | "unload" }[];
+  serviceStops?: {
+    x: number;
+    w: number;
+    passedX?: number;
+    reverse?: boolean;
+    hold: number;
+    label: string;
+    kind: "load" | "switch" | "unload";
+  }[];
   loadingAtStop?: boolean;
-  liftBridges?: {x: number; y: number; w: number; unlockAfter: number; deploySeconds: number}[];
+  liftBridges?: { x: number; y: number; w: number; unlockAfter: number; deploySeconds: number }[];
   jumps?: { x: number; w: number; waterY: number; minSpeed: number }[];
   mud?: { x: number; w: number; grip: number; drag: number }[];
   weather?: { rain: number; wind: number; gust?: number };
@@ -214,36 +222,183 @@ export function course(
 
 // Familiar bright biomes with longer, remixed routes and physical trail obstacles.
 export const COURSES: Course[] = [
-  course("island-meadow-v2", "Sunny Meadow", "Gentle hills, flowers and your first trail stones.",
-    { sky: "#ffd447", far: "#ffb72e", ground: "#1fb673", sun: "#ff5436" }, [11, 16],
-    b => b.hill(10, 0.8).flat(4).hill(12, 1.3).flat(3).hill(10, -1).flat(4).obstacles("rock", 2, 0.16).hill(8, 1).flat(4)),
-  course("island-rollers-v2", "Wildflower Hills", "Rolling climbs and a little timber crossing.",
-    { sky: "#a8e0ff", far: "#74c6f7", ground: "#ff8a3c", sun: "#fff6cf" }, [15, 22],
-    b => b.bumps(3, 6.5, 0.8).slope(12, 2.4).flat(3).slope(10, -3).hill(12, 1.4).flat(3).obstacles("log", 2, 0.12).bumps(4, 3.5, 0.6)),
-  course("island-steps-v2", "Candy Cliffs", "Rocky terraces reward a little ground clearance.",
-    { sky: "#ffc7d6", far: "#ff9fba", ground: "#7a5cff", sun: "#fffbe8" }, [14, 21],
-    b => b.steps(6, 1.7, 0.22).flat(4).steps(5, 1.5, -0.4).flat(3).hill(8, 1.1).obstacles("rock", 3, 0.18).steps(4, 1.5, 0.24).flat(3).slope(10, -1.3)),
-  course("island-leap-v2", "Clover Leap", "Two jumps, a longer landing and scattered stones.",
-    { sky: "#bdf3da", far: "#86e0b8", ground: "#ff5a4d", sun: "#ffd447" }, [12, 18],
-    b => b.slope(14, -3.4).ramp(3, 0.25).gap(2.2, 1.1).flat(7).hill(8, 1.1).obstacles("rock", 2, 0.16).slope(12, -3.2).ramp(3, 0.25).gap(2.2, 1.1).flat(8)),
-  course("island-balance-v2", "Treetop Trail", "Balance planks and loose logs on the woodland path.",
-    { sky: "#ffeaa8", far: "#ffd56e", ground: "#2a9df4", sun: "#ff5436" }, [12, 18],
-    b => b.hill(8, 0.9).flat(3).seesaw(6).flat(5).obstacles("log", 3, 0.18).slope(8, 1.4).flat(3).seesaw(7).flat(3).slope(8, -1.4)),
-  course("island-rumble-v2", "Tumble Valley", "Ripples, loose cargo and a small boulder garden.",
-    { sky: "#ffb991", far: "#ff9968", ground: "#22b8a0", sun: "#fff6cf" }, [16, 24],
-    b => b.bumps(10, 1.8, 0.22).flat(3).crates(5).flat(8).bumps(6, 3, 0.4).obstacles("rock", 4, 0.19).bumps(8, 1.6, 0.18)),
-  course("island-bridges-v2", "Firefly Creek", "Suspended bridges and a timber-strewn riverbank.",
-    { sky: "#cfc9ff", far: "#aba1ff", ground: "#ff7a3c", sun: "#fffbe8" }, [14, 21],
-    b => b.hill(8, 1.1).flat(2).bridge(9).flat(4).obstacles("log", 3, 0.18).slope(8, 1.5).flat(2).bridge(13).flat(3).slope(8, -1.5)),
-  course("island-frost-v2", "Frosty Hollow", "Slippery slopes and a frosty stone crossing.",
-    { sky: "#e3f6ff", far: "#bfe8fb", ground: "#8fd8ff", sun: "#ffd447" }, [17, 25],
-    b => b.slope(10, -1.4).hill(12, 0.7).flat(5).hill(14, -1.5).flat(4).obstacles("rock", 2, 0.14).bumps(4, 5, 0.4).flat(4).slope(14, 0.9), 10, 0.03),
-  course("island-starlight-v2", "Starlight Ridge", "Low gravity, moon stones and long floating jumps.",
-    { sky: "#2b2470", far: "#3d3596", ground: "#d9d4f5", sun: "#5ad1ff", night: true }, [20, 30],
-    b => b.hill(10, 1.4).flat(3).gap(2.8, 1).flat(6).bumps(3, 6, 0.8).obstacles("rock", 2, 0.16).slope(8, -1.2).gap(3.4, 1.3).flat(5).bumps(3, 5, 0.6).flat(4), 2.4),
-  course("island-adventure-v2", "Grand Island Tour", "The long way home: jumps, timber, bridges and cargo.",
-    { sky: "#ff7a59", far: "#ffa07d", ground: "#2447ff", sun: "#ffe14d" }, [22, 34],
-    b => b.bumps(3, 6.5, 0.8).steps(4, 1.6, 0.22).flat(3).seesaw(6).flat(3).obstacles("log", 3, 0.18).slope(12, -3).ramp(3, 0.25).gap(2.3, 1.1).flat(5).crates(4).flat(3).bridge(10).flat(3).hill(13, 1.7).obstacles("rock", 3, 0.18).bumps(6, 1.6, 0.28)),
+  course(
+    "island-meadow-v2",
+    "Sunny Meadow",
+    "Gentle hills, flowers and your first trail stones.",
+    { sky: "#ffd447", far: "#ffb72e", ground: "#1fb673", sun: "#ff5436" },
+    [11, 16],
+    (b) =>
+      b.hill(10, 0.8).flat(4).hill(12, 1.3).flat(3).hill(10, -1).flat(4).obstacles("rock", 2, 0.16).hill(8, 1).flat(4),
+  ),
+  course(
+    "island-rollers-v2",
+    "Wildflower Hills",
+    "Rolling climbs and a little timber crossing.",
+    { sky: "#a8e0ff", far: "#74c6f7", ground: "#ff8a3c", sun: "#fff6cf" },
+    [15, 22],
+    (b) =>
+      b
+        .bumps(3, 6.5, 0.8)
+        .slope(12, 2.4)
+        .flat(3)
+        .slope(10, -3)
+        .hill(12, 1.4)
+        .flat(3)
+        .obstacles("log", 2, 0.12)
+        .bumps(4, 3.5, 0.6),
+  ),
+  course(
+    "island-steps-v2",
+    "Candy Cliffs",
+    "Rocky terraces reward a little ground clearance.",
+    { sky: "#ffc7d6", far: "#ff9fba", ground: "#7a5cff", sun: "#fffbe8" },
+    [14, 21],
+    (b) =>
+      b
+        .steps(6, 1.7, 0.22)
+        .flat(4)
+        .steps(5, 1.5, -0.4)
+        .flat(3)
+        .hill(8, 1.1)
+        .obstacles("rock", 3, 0.18)
+        .steps(4, 1.5, 0.24)
+        .flat(3)
+        .slope(10, -1.3),
+  ),
+  course(
+    "island-leap-v2",
+    "Clover Leap",
+    "Two jumps, a longer landing and scattered stones.",
+    { sky: "#bdf3da", far: "#86e0b8", ground: "#ff5a4d", sun: "#ffd447" },
+    [12, 18],
+    (b) =>
+      b
+        .slope(14, -3.4)
+        .ramp(3, 0.25)
+        .gap(2.2, 1.1)
+        .flat(7)
+        .hill(8, 1.1)
+        .obstacles("rock", 2, 0.16)
+        .slope(12, -3.2)
+        .ramp(3, 0.25)
+        .gap(2.2, 1.1)
+        .flat(8),
+  ),
+  course(
+    "island-balance-v2",
+    "Treetop Trail",
+    "Balance planks and loose logs on the woodland path.",
+    { sky: "#ffeaa8", far: "#ffd56e", ground: "#2a9df4", sun: "#ff5436" },
+    [12, 18],
+    (b) =>
+      b
+        .hill(8, 0.9)
+        .flat(3)
+        .seesaw(6)
+        .flat(5)
+        .obstacles("log", 3, 0.18)
+        .slope(8, 1.4)
+        .flat(3)
+        .seesaw(7)
+        .flat(3)
+        .slope(8, -1.4),
+  ),
+  course(
+    "island-rumble-v2",
+    "Tumble Valley",
+    "Ripples, loose cargo and a small boulder garden.",
+    { sky: "#ffb991", far: "#ff9968", ground: "#22b8a0", sun: "#fff6cf" },
+    [16, 24],
+    (b) =>
+      b.bumps(10, 1.8, 0.22).flat(3).crates(5).flat(8).bumps(6, 3, 0.4).obstacles("rock", 4, 0.19).bumps(8, 1.6, 0.18),
+  ),
+  course(
+    "island-bridges-v2",
+    "Firefly Creek",
+    "Suspended bridges and a timber-strewn riverbank.",
+    { sky: "#cfc9ff", far: "#aba1ff", ground: "#ff7a3c", sun: "#fffbe8" },
+    [14, 21],
+    (b) =>
+      b
+        .hill(8, 1.1)
+        .flat(2)
+        .bridge(9)
+        .flat(4)
+        .obstacles("log", 3, 0.18)
+        .slope(8, 1.5)
+        .flat(2)
+        .bridge(13)
+        .flat(3)
+        .slope(8, -1.5),
+  ),
+  course(
+    "island-frost-v2",
+    "Frosty Hollow",
+    "Slippery slopes and a frosty stone crossing.",
+    { sky: "#e3f6ff", far: "#bfe8fb", ground: "#8fd8ff", sun: "#ffd447" },
+    [17, 25],
+    (b) =>
+      b
+        .slope(10, -1.4)
+        .hill(12, 0.7)
+        .flat(5)
+        .hill(14, -1.5)
+        .flat(4)
+        .obstacles("rock", 2, 0.14)
+        .bumps(4, 5, 0.4)
+        .flat(4)
+        .slope(14, 0.9),
+    10,
+    0.03,
+  ),
+  course(
+    "island-starlight-v2",
+    "Starlight Ridge",
+    "Low gravity, moon stones and long floating jumps.",
+    { sky: "#2b2470", far: "#3d3596", ground: "#d9d4f5", sun: "#5ad1ff", night: true },
+    [20, 30],
+    (b) =>
+      b
+        .hill(10, 1.4)
+        .flat(3)
+        .gap(2.8, 1)
+        .flat(6)
+        .bumps(3, 6, 0.8)
+        .obstacles("rock", 2, 0.16)
+        .slope(8, -1.2)
+        .gap(3.4, 1.3)
+        .flat(5)
+        .bumps(3, 5, 0.6)
+        .flat(4),
+    2.4,
+  ),
+  course(
+    "island-adventure-v2",
+    "Grand Island Tour",
+    "The long way home: jumps, timber, bridges and cargo.",
+    { sky: "#ff7a59", far: "#ffa07d", ground: "#2447ff", sun: "#ffe14d" },
+    [22, 34],
+    (b) =>
+      b
+        .bumps(3, 6.5, 0.8)
+        .steps(4, 1.6, 0.22)
+        .flat(3)
+        .seesaw(6)
+        .flat(3)
+        .obstacles("log", 3, 0.18)
+        .slope(12, -3)
+        .ramp(3, 0.25)
+        .gap(2.3, 1.1)
+        .flat(5)
+        .crates(4)
+        .flat(3)
+        .bridge(10)
+        .flat(3)
+        .hill(13, 1.7)
+        .obstacles("rock", 3, 0.18)
+        .bumps(6, 1.6, 0.28),
+  ),
 ];
 
 /** All tunnels on a course (primary + additional). */

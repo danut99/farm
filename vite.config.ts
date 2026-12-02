@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// A relative base lets the same build run at a domain root or under /doodle-drive/.
+// A relative base lets the same build run at a domain root or under a subpath.
 export default defineConfig({
   base: "./",
   build: { target: "es2022" },
