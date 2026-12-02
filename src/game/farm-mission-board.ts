@@ -1,8 +1,8 @@
-import { FARM_CONTRACTS, FARM_EQUIPMENT, farmOwned, farmReady, farmToolId, farmUnlocked } from "../engine/farm-contracts";
+import { FARM_CONTRACTS, FARM_EQUIPMENT, farmOwned, farmReady, farmUnlocked } from "../engine/farm-contracts";
 import { CROPS, farmCycle, type CropId } from "../engine/farm-cycle";
 import { HAY_JOBS, hayReady, type HayJob } from "../engine/hay";
 import type { WorkshopSave } from "./garage";
-import type { FarmCycleJob } from "./farm-cycle-play";
+import type { FarmCycleJob, ShuttleTractor } from "./farm-cycle-play";
 import { farmVista } from "./farm-vista";
 import { HEADERS, headerPreviewArt } from "./combine-art";
 import { developmentMissionAccess } from "../engine/chapters";
@@ -10,9 +10,10 @@ let lastFarmMission = 0;
 let lastFarmPlot:"small"|"large" = "small";
 
 /** One card per journey. Each saved stage resumes inside the same mission. */
-export function farmMissionBoard(root:HTMLElement,data:WorkshopSave,start:(index:number,crop?:CropId,practice?:boolean,tractor?:"t18"|"t40",size?:"t18"|"t40")=>void,buy?:(id:string)=>boolean,startCycle?:(job:FarmCycleJob,practice?:boolean,crop?:CropId)=>void,startHay?:(job:HayJob,practice?:boolean)=>void,haulHay?:(practice?:boolean)=>void){
+export function farmMissionBoard(root:HTMLElement,data:WorkshopSave,start:(index:number,crop?:CropId,practice?:boolean,tractor?:"t18"|"t40",size?:"t18"|"t40")=>void,buy?:(id:string)=>boolean,startCycle?:(job:FarmCycleJob,practice?:boolean,crop?:CropId,tractor?:ShuttleTractor,trailer?:ShuttleTractor)=>void,startHay?:(job:HayJob,practice?:boolean)=>void,haulHay?:(practice?:boolean)=>void){
  let mission=Math.min(2,lastFarmMission),plot=lastFarmPlot,crop:CropId="wheat",shop=false,storage=false;
  let tractor:"t18"|"t40"=farmOwned(data,"t18")?"t18":"t40";
+ let shuttleTractor:ShuttleTractor=farmOwned(data,"t40")?"t40":"t18", shuttleTrailer:ShuttleTractor="t18";
  let size:"t18"|"t40"="t18";
  root.querySelector(".chapter-intro")?.remove();root.querySelector(".farm-cycle-summary")?.remove();root.querySelector(".hay-orders")?.remove();
  const render=()=>{
@@ -44,13 +45,13 @@ export function farmMissionBoard(root:HTMLElement,data:WorkshopSave,start:(index
   if(mission<2){const select=document.createElement("select");select.setAttribute("aria-label","Alege parcela");select.innerHTML='<option value="small">Livada · parcelă mică</option><option value="large">Câmpul mare</option>';select.value=plot;select.onchange=()=>{plot=select.value as "small"|"large";lastFarmPlot=plot;render();};options.append(select);}
   if(mission===0){
     const index=(plot==="small"?0:3)+(stage==="ploughed"?1:stage==="cultivated"?2:0),contract=FARM_CONTRACTS[index];
-    if(plot==="small"){const select=document.createElement("select");select.setAttribute("aria-label","Alege tractorul");for(const [id,label] of [["t18","Tractorul mic T18"],["t40","Tractorul mare cu frontal"]] as const){if(!farmOwned(data,id))continue;const option=document.createElement("option");option.value=id;option.textContent=label;select.append(option);}select.value=tractor;select.onchange=()=>{tractor=select.value as "t18"|"t40";render();};options.append(select);}
-    if(plot==="small"){if(tractor!=="t40")size="t18";const select=document.createElement("select");select.setAttribute("aria-label","Alege utilajul");for(const id of ["t18","t40"] as const){if(id==="t40"&&tractor!=="t40")continue;const option=document.createElement("option");option.value=id;option.textContent=FARM_EQUIPMENT.find(item=>item.id===(id==="t40"?`wide-${contract.tool}`:contract.tool))!.name;select.append(option);}select.value=size;select.onchange=()=>{size=select.value as "t18"|"t40";render();};options.append(select);}
+    {const select=document.createElement("select");select.setAttribute("aria-label","Alege tractorul");for(const [id,label] of [["t18","Tractorul mic T18"],["t40","Tractorul mare cu frontal"]] as const){if(!farmOwned(data,id))continue;const option=document.createElement("option");option.value=id;option.textContent=label;select.append(option);}select.value=tractor;select.onchange=()=>{tractor=select.value as "t18"|"t40";render();};options.append(select);}
+    {if(tractor!=="t40")size="t18";const select=document.createElement("select");select.setAttribute("aria-label","Alege utilajul");for(const id of ["t18","t40"] as const){if(id==="t40"&&tractor!=="t40")continue;const option=document.createElement("option");option.value=id;option.textContent=FARM_EQUIPMENT.find(item=>item.id===(id==="t40"?`wide-${contract.tool}`:contract.tool))!.name;select.append(option);}select.value=size;select.onchange=()=>{size=select.value as "t18"|"t40";render();};options.append(select);}
     const current=stage==="growing"||stage==="ready"?3:stage==="cultivated"?2:stage==="ploughed"?1:0;addSteps(["Ară","Discuiește","Seamănă"],current);
     description.textContent=current===3?"Parcela este semănată. Continuă cu recoltarea.":`Etapa ${current+1}: ${contract.title}. Cuplează utilajul și lucrează toate fâșiile; progresul se salvează după fiecare etapă.`;
-    if(current<3){for(const id of [plot==="small"?tractor:contract.model,plot==="small"&&size==="t40"?`wide-${contract.tool}`:farmToolId(index)]){const item=FARM_EQUIPMENT.find(v=>v.id===id)!;if(farmOwned(data,id))continue;const b=document.createElement("button");b.type="button";b.className="pill small";b.textContent=`Cumpără ${item.name} · ${item.price}`;b.disabled=!buy||data.coins<item.price;b.onclick=()=>{if(buy?.(id))render();};options.append(b);}
+    if(current<3){for(const id of [tractor,size==="t40"?`wide-${contract.tool}`:contract.tool]){const item=FARM_EQUIPMENT.find(v=>v.id===id)!;if(farmOwned(data,id))continue;const b=document.createElement("button");b.type="button";b.className="pill small";b.textContent=`Cumpără ${item.name} · ${item.price}`;b.disabled=!buy||data.coins<item.price;b.onclick=()=>{if(buy?.(id))render();};options.append(b);}
       if(index%3===2){const select=document.createElement("select");select.setAttribute("aria-label","Alege semințele");const needed=plot==="small"?1:2;for(const item of CROPS){const option=document.createElement("option");option.value=item.id;option.disabled=cycle.seeds[item.id]<needed;option.textContent=`${item.name} · ${cycle.seeds[item.id]} saci`;select.append(option);}if(cycle.seeds[crop]<needed)crop=CROPS.find(c=>cycle.seeds[c.id]>=needed)?.id??crop;select.value=crop;select.onchange=()=>{crop=select.value as CropId;render();};options.append(select);if(cycle.seeds[crop]<needed)message.textContent=`Ai nevoie de ${needed} ${needed===1?"sac":"saci"}. Cumpără semințe din magazin.`;}
-      launch.disabled=!farmReady(data,index,plot==="small"?tractor:undefined,plot==="small"?size:undefined)||(index%3===2&&cycle.seeds[crop]<(plot==="small"?1:2));launch.textContent=!farmReady(data,index,plot==="small"?tractor:undefined,plot==="small"?size:undefined)?"Pregătește echipamentele":"Continuă: "+["arat","discuit","semănat"][current];launch.onclick=()=>start(index,crop,false,plot==="small"?tractor:undefined,plot==="small"?size:undefined);
+      launch.disabled=!farmReady(data,index,tractor,size)||(index%3===2&&cycle.seeds[crop]<(plot==="small"?1:2));launch.textContent=!farmReady(data,index,tractor,size)?"Pregătește echipamentele":"Continuă: "+["arat","discuit","semănat"][current];launch.onclick=()=>start(index,crop,false,tractor,size);
       if(plot==="large"&&!farmUnlocked(data,index))message.textContent="Câmpul mare se deblochează după prima recoltă livrată.";
     }else{launch.textContent="Vezi recoltarea →";launch.onclick=()=>{mission=1;lastFarmMission=1;render();};}
   }else if(mission===1){
@@ -64,7 +65,15 @@ export function farmMissionBoard(root:HTMLElement,data:WorkshopSave,start:(index
       options.append(card);
     }
     if(delivered){launch.disabled=false;launch.textContent="\u00cencepe un nou ciclu \u2192";launch.onclick=()=>{mission=0;lastFarmMission=0;render();};}
-    else {launch.disabled=!ready||!startCycle;launch.textContent=harvested?"Tractor \u0219i remorc\u0103 \u2192":"Secer\u0103 cu combina \u2192";launch.onclick=()=>startCycle?.(harvested?(plot==="small"?"shuttle-small":"shuttle-large"):plot);}
+    else {
+      if(harvested || developmentMissionAccess){
+        const tractorSelect=document.createElement("select");tractorSelect.setAttribute("aria-label","Alege tractorul pentru transport");
+        for(const [id,label] of [["t18","Tractorul mic T18"],["t40","Tractorul mare cu frontal"]] as const){if(!farmOwned(data,id)&&!developmentMissionAccess)continue;const option=document.createElement("option");option.value=id;option.textContent=label;tractorSelect.append(option);}
+        tractorSelect.value=shuttleTractor;tractorSelect.onchange=()=>{shuttleTractor=tractorSelect.value as ShuttleTractor;render();};options.append(tractorSelect);
+        const trailerSelect=document.createElement("select");trailerSelect.setAttribute("aria-label","Alege remorca");trailerSelect.innerHTML='<option value="t18">Remorcă mică · 3 saci</option><option value="t40">Remorcă mare · 6 saci</option>';trailerSelect.value=shuttleTrailer;trailerSelect.onchange=()=>{shuttleTrailer=trailerSelect.value as ShuttleTractor;render();};options.append(trailerSelect);
+      }
+      launch.disabled=!ready||!startCycle;launch.textContent=harvested?"Tractor \u0219i remorc\u0103 \u2192":"Secer\u0103 cu combina \u2192";launch.onclick=()=>startCycle?.(harvested?(plot==="small"?"shuttle-small":"shuttle-large"):plot,false,undefined,shuttleTractor,shuttleTrailer);
+    }
   }else{
     const current=hay==="grass"?0:hay==="cut"?1:hay==="raked"?2:(data.hay?.bales??0)>0?3:4;addSteps(["Cosește","Greblează","Balotează","Du la hambar"],current);
     const job=HAY_JOBS[Math.min(current,2)];description.textContent=current===3?`${data.hay?.bales} baloți așteaptă pe pajiște. Ia remorca, încarcă-i și du-i la hambar.`:current===4?"Baloții au ajuns la hambar. Poți începe din nou o lucrare completă.":`${job.description} Cumpără utilajele de fân din banii obținuți la moară.`;
@@ -83,7 +92,7 @@ export function farmMissionBoard(root:HTMLElement,data:WorkshopSave,start:(index
     const shortcuts = document.createElement("div"); shortcuts.className = "farm-flow-options";
     const add = (label: string, action: () => void) => { const b = document.createElement("button"); b.type = "button"; b.className = "pill small"; b.textContent = label; b.onclick = action; shortcuts.append(b); };
     if (mission === 0) for (let step = 0; step < 3; step++) add(["Arat", "Discuit", "Semănat"][step], () => start((plot === "small" ? 0 : 3) + step, crop, true,plot==="small"?tractor:undefined,plot==="small"?size:undefined));
-    if (mission === 1 && startCycle) { add("Secerat", () => startCycle(plot, true)); add("Transport recoltă", () => startCycle(plot === "small" ? "shuttle-small" : "shuttle-large", true)); }
+    if (mission === 1 && startCycle) { add("Secerat", () => startCycle(plot, true)); add("Transport recoltă", () => startCycle(plot === "small" ? "shuttle-small" : "shuttle-large", true, undefined, shuttleTractor, shuttleTrailer)); }
     if (mission === 2) { if (startHay) for (const job of HAY_JOBS) add(job.title, () => startHay(job.id, true)); if (haulHay) add("Transport baloți", () => haulHay(true)); }
     detail.querySelector(".farm-contract-scroll")!.append(shortcuts);
   }

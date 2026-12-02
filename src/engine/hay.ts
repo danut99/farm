@@ -19,9 +19,10 @@ export function hayReady(save:WorkshopSave, job:HayJob) {
   const stage=save.hay?.stage??"grass";
   return job==="mower"?(stage==="grass"||(stage==="baled"&&!(save.hay?.bales))):job==="rake"?stage==="cut":stage==="raked";
 }
-export function deliverHay(save:WorkshopSave) {
+export function deliverHay(save:WorkshopSave, amount=save.hay?.bales??0) {
   const hay=save.hay;if(!hay||hay.stage!=="baled"||hay.bales<1)return false;
-  hay.storedBales=(hay.storedBales??0)+hay.bales;hay.bales=0;return true;
+  if(!Number.isInteger(amount)||amount<1||amount>hay.bales)return false;
+  hay.storedBales=(hay.storedBales??0)+amount;hay.bales-=amount;return true;
 }
 export function sellHayBales(save:WorkshopSave) {
   if (!save.hay || save.hay.storedBales < 3) return false;
@@ -47,10 +48,10 @@ export class HayMission {
   lane=0; x=0; speed=0; facing=1; attached=false; lowered=false; finished=false;
   constructor(readonly job:HayJob){}
   get progress(){return this.cells.flat().filter(Boolean).length/144;}
-  get canTurn(){return this.attached&&!this.lowered&&this.progress<1;}
+  get canTurn(){return !this.finished;}
   get canFinish(){return this.progress===1&&!this.lowered&&Math.abs(this.speed)<.1;}
   action(){if(this.finished)return;if(!this.attached){if(Math.abs(this.speed)<.1)this.attached=true;return;}if(this.canFinish){this.finished=true;return;}this.lowered=!this.lowered;}
-  turn(){if(!this.canTurn)return false;this.speed=0;if(this.x>=1&&this.x<=47){this.facing=-this.facing;return true;}const next=this.cells.findIndex(row=>row.includes(false));if(next<0)return false;this.lane=next;this.facing=this.x>24?-1:1;return true;}
+  turn(){if(!this.canTurn)return false;this.speed=0;if(this.x<1||this.x>47){const next=this.cells.findIndex(row=>row.includes(false));if(next>=0)this.lane=next;}this.facing=-this.facing;return true;}
   step(dt:number,direction:number,brake=false){
     dt=Math.max(0,Math.min(.05,dt));if(this.finished||!this.attached){this.speed=0;return;}
     const target=brake?0:Math.sign(direction)*(this.lowered?4:7);this.speed+=Math.max(-dt*6,Math.min(dt*6,target-this.speed));

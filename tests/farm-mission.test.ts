@@ -3,6 +3,21 @@ import { FARM_PLOT, FarmMission, hardSoil } from "../src/engine/farm-mission";
 import { completeFarmContract } from "../src/game/economy";
 import { loadWorkshop } from "../src/game/garage";
 
+it("stops a full baler until its bale is released", () => {
+  const sim = new FarmMission(0, false, true, false, "baler");
+  sim.raised = false; sim.powered = true; sim.x = sim.plot.start + sim.plot.contactOffset;
+  for (let i = 0; i < 1000 && !sim.baleReady; i++) sim.step(.05, 1);
+  expect(sim.baleFill).toBe(1);
+  const stoppedAt = sim.x;
+  sim.step(.05, 1);
+  expect(sim.x).toBe(stoppedAt);
+  expect(sim.releaseBale()).toBe(true);
+  expect(sim.baleFill).toBe(0);
+  expect(sim.releasedBales).toHaveLength(1);
+  sim.step(.05, 1);
+  expect(sim.x).toBeGreaterThan(stoppedAt);
+});
+
 it("keeps the small implement and its passes with either tractor", () => {
   for (const index of [0, 1, 2]) {
     const regular = new FarmMission(index, false, true, true);

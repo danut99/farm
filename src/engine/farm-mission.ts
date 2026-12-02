@@ -18,11 +18,11 @@ export class FarmMission {
   constructor(readonly contractIndex = 0, quickStart = false, readonly fieldActivity = false, approach = false, readonly hayJob?:HayJob | "harvest", tractorModel?: "t18" | "t40", readonly toolSize?: "t18" | "t40") {
     const hay = hayJob && hayJob!=="harvest" ? HAY_JOBS.find(item=>item.id===hayJob)! : null;
     this.contract = hayJob==="harvest" ? {...FARM_CONTRACTS[0],id:"farm-harvest",title:"Seceratul recoltei",tool:"seeder" as const,first:0,replay:0,outcome:"Recolta este secerată. Adu tractorul și remorca."} : hay ? {...FARM_CONTRACTS[0],id:`hay-${hay.id}`,title:hay.title,tool:hay.id,first:hay.reward,replay:hay.reward,outcome:"Lucrarea este gata. Continuă misiunea de fân."} : (FARM_CONTRACTS[contractIndex] ?? FARM_CONTRACTS[0]);
-    if (tractorModel && !hayJob && contractIndex < 3) this.contract = { ...this.contract, model: tractorModel };
+    if (tractorModel && !hayJob) this.contract = { ...this.contract, model: tractorModel };
     const end = contractIndex < 3 ? 64 : 100;
     this.plot = { ...FARM_PLOT, parkedPlough:fieldActivity&&contractIndex===1?10:fieldActivity&&contractIndex===2?8:FARM_PLOT.parkedPlough, end, parking: end + 8, cells: Math.round((end - FARM_PLOT.start) * 4) };
     this.soil = Array<boolean>(this.plot.cells).fill(false);
-    const passes = contractIndex < 3 ? (!hayJob&&toolSize==="t40"?2:3) : 5;
+    const passes = contractIndex < 3 ? (!hayJob&&toolSize==="t40"?2:3) : (!hayJob&&toolSize==="t18"?7:5);
     this.strips=Array.from({length:fieldActivity?passes:1},()=>Array<boolean>(this.plot.cells).fill(false));
     this.harvestDirections=this.strips.map(row=>row.map(()=>0));
     this.soil=this.strips[0];
@@ -38,6 +38,12 @@ export class FarmMission {
   attached = false;
   raised = true;
   powered = false;
+  baleCells = 0;
+  releasedBales: {x:number; strip:number; facing:number}[] = [];
+  get baleCapacity(){return this.plot.cells*this.strips.length/6;}
+  get baleFill(){return Math.min(1,this.baleCells/this.baleCapacity);}
+  get baleReady(){return this.hayJob === "baler" && this.baleFill >= 1;}
+  releaseBale(){if(!this.baleReady || Math.abs(this.speed) >= .25)return false;this.releasedBales.push({x:this.x,strip:this.strip,facing:this.facing});this.baleCells=0;return true;}
   ploughFacing = 1;
   get reversiblePlough(){return !this.hayJob && this.contract.tool === "plough" && (this.toolSize ?? (this.contractIndex < 3 ? "t18" : "t40")) === "t40";}
   get needsPloughTurn(){return this.reversiblePlough && this.ploughFacing !== this.facing;}
@@ -71,13 +77,14 @@ export class FarmMission {
   }
   get stripProgress(){return this.soil.filter(Boolean).length/this.soil.length;}
   get atHeadland(){return this.x<this.plot.start+2||this.x>this.plot.end-2;}
-  get canTurn(){return this.fieldEntered&&this.fieldActivity&&this.raised&&this.progress<1;}
+  get canTurn(){return this.fieldActivity&&this.stage!=="finished";}
   turnToStrip(index:number){
     if(!this.canTurn||index<0||index>=this.strips.length)return false;
-    this.speed=0;this.strip=index;this.soil=this.strips[index];this.eventsDone=this.stripEvents[index];
-    this.facing=this.atHeadland?(this.x>this.plot.end-2?-1:1):-this.facing;this.stage="drive";return true;
+    this.speed=0;
+    if(this.fieldEntered&&this.atHeadland){this.strip=index;this.soil=this.strips[index];this.eventsDone=this.stripEvents[index];}
+    this.facing=-this.facing;return true;
   }
-  get canFinish(){return this.fieldActivity&&this.fieldEntered&&!this.handedIn&&this.progress===1&&this.raised&&Math.abs(this.speed)<.25;}
+  get canFinish(){return this.fieldActivity&&this.fieldEntered&&!this.handedIn&&this.progress===1&&!this.baleReady&&this.raised&&Math.abs(this.speed)<.25;}
   get events(): {x:number;kind:"stone"|"root"|"refill"}[] {
     return [];
   }
@@ -126,9 +133,11 @@ export class FarmMission {
   step(dt: number, direction: number, brake = false) {
     dt = Math.max(0, Math.min(.05, dt));
     if(this.stage!=="finished")this.elapsed+=dt;
+    if(this.baleReady){this.speed=0;return;}
     if ((!this.fieldActivity&&this.stage === "lift") || this.stage === "finished") { this.speed = 0; return; }
     if (!this.raised && direction*this.facing < 0) { this.speed = 0; return; }
-    let limit = direction*this.facing < 0 ? 4 : this.workGear ? this.contract.maxSpeed * .9 : !this.raised ? 6 : this.contract.model === "t40" ? 10 : 8;
+    const powerFactor = !this.hayJob && this.contract.model === "t40" ? 1.4 : 1;
+    let limit = (direction*this.facing < 0 ? 4 : this.workGear ? this.contract.maxSpeed * .9 : !this.raised ? 6 : this.contract.model === "t40" ? 10 : 8) * powerFactor;
     if(!this.fieldEntered){
       const grade=(farmApproachGround(this.x+.6,this.contractIndex)-farmApproachGround(this.x-.6,this.contractIndex))/1.2;
       limit*=Math.max(.4,1-Math.max(0,-grade*Math.sign(direction))*.7);
@@ -158,9 +167,11 @@ export class FarmMission {
     for (let i = 0; i < this.soil.length; i++) {
       const centre = this.plot.start + (i + .5) * width;
       if (centre >= Math.min(old,this.contactX) && centre <= Math.max(old,this.contactX) && (!event || (this.facing>0?centre<event.x:centre>event.x))) {
-        if (!this.hardSoil(centre) || Math.abs(this.speed) <= this.contract.maxSpeed) {
+        if (!this.hardSoil(centre) || Math.abs(this.speed) <= this.contract.maxSpeed * powerFactor) {
           if(this.hayJob==="harvest"&&!this.soil[i])this.harvestDirections[this.strip][i]=this.facing;
+          if(this.hayJob==="baler"&&!this.soil[i])this.baleCells++;
           this.soil[i] = true;
+          if(this.baleReady){this.speed=0;break;}
         }
         else this.mistakes.add(this.strip*this.plot.cells+i);
       }

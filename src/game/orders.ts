@@ -11,7 +11,7 @@ import type { FarmCycleJob } from "./farm-cycle-play";
 import type { CropId } from "../engine/farm-cycle";
 import type { HayJob } from "../engine/hay";
 
-export function ordersPanel(root: HTMLElement, data: WorkshopSave, accept: (index: number) => void, initial = data.activeOrder, startFarm?: (index:number, crop?:CropId, practice?:boolean, tractor?:"t18"|"t40", size?:"t18"|"t40") => void, initialFarm = true, buyFarm?: (id:string)=>boolean, startCycle?:(job:FarmCycleJob,practice?:boolean,crop?:CropId)=>void, startHay?:(job:HayJob,practice?:boolean)=>void, haulHay?:(practice?:boolean)=>void, initialDelivery = false, sellBales?:(practice?:boolean)=>void) {
+export function ordersPanel(root: HTMLElement, data: WorkshopSave, accept: (index: number) => void, initial = data.activeOrder, startFarm?: (index:number, crop?:CropId, practice?:boolean, tractor?:"t18"|"t40", size?:"t18"|"t40") => void, initialFarm = true, buyFarm?: (id:string)=>boolean, startCycle?:(job:FarmCycleJob,practice?:boolean,crop?:CropId,tractor?:"t18"|"t40",trailer?:"t18"|"t40")=>void, startHay?:(job:HayJob,practice?:boolean)=>void, haulHay?:(practice?:boolean)=>void, initialDelivery = false, sellBales?:(practice?:boolean)=>void) {
   let farmSelected = initialFarm && !initialDelivery;
   let deliverySelected = initialDelivery;
   let active = Math.max(0, Math.min(MISSIONS.length - 1, initial));

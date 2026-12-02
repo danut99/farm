@@ -6,7 +6,7 @@ export const TRACTOR_MODELS: { id: TractorModel; name: string; description: stri
 ];
 export const FARM_TOOLS: { id: FarmTool; name: string; use: string; hitch: string }[] = [
   { id: "mower", name: "Cositoare", use: "Taie iarba cu două tambure de cosire.", hitch: "Prindere în 3 puncte" },
-  { id: "rake", name: "Greblătoare", use: "Adună fânul în brazde cu roți stelate.", hitch: "Bară de tractare" },
+  { id: "rake", name: "Greblătoare", use: "Adună fânul în brazde cu roți stelate.", hitch: "Prindere în 3 puncte" },
   { id: "baler", name: "Balotieră", use: "Strânge fânul și formează baloți rotunzi.", hitch: "Bară de tractare și priză de putere" },
   { id: "plough", name: "Plug", use: "Deschide brazdele pentru prima lucrare a solului.", hitch: "Prindere în 3 puncte" },
   { id: "disc", name: "Disc", use: "Mărunțește și nivelează pământul după arat.", hitch: "Prindere în 3 puncte" },
@@ -21,22 +21,28 @@ export function implementPlacement(model: TractorModel, tool: FarmTool, lifted: 
   const depth = (toolModel === "t18"
     ? { plough: 78, disc: 69, trailer: 60, seeder: 64, mower:64, rake:64, baler:64 }
     : { plough: 87, disc: 78, trailer: 75, seeder: 74, mower:64, rake:64, baler:64 })[tool];
-  const lift = lifted && !["trailer","rake","baler"].includes(tool) ? 35 : 0;
+  const lift = lifted && !["trailer","baler"].includes(tool) ? 35 : 0;
   return { x: model === "t18" ? 439 : 426, y: FARM_GROUND_Y - depth - lift, groundClearance: lift, depth };
 }
 
-function powerShaft(tractorX:number,upperY:number,x:number,y:number){
- return `<g class="farm-pto-shaft"><path d="M${tractorX-4} ${upperY+19}L${x-68} ${y+11}" stroke="#203b35" stroke-width="11"/><path d="M${tractorX-4} ${upperY+19}L${x-68} ${y+11}" stroke="#deb645" stroke-width="7"/><circle cx="${tractorX-4}" cy="${upperY+19}" r="5" fill="#53675a"/><circle cx="${x-68}" cy="${y+11}" r="5" fill="#53675a"/></g>`;
+function powerShaft(tractorX:number,upperY:number,x:number,y:number, angle = 0, baler = false){
+ // The baler's drive input sits above its towing frame, on the front housing.
+ // Rotate that input with the implement as it follows uneven ground.
+ const radians = angle * Math.PI / 180;
+ const inputX = baler ? -110 : -69, inputY = baler ? -14 : 18;
+ const drivenX = x + inputX * Math.cos(radians) - inputY * Math.sin(radians);
+ const drivenY = y + inputX * Math.sin(radians) + inputY * Math.cos(radians);
+ return `<g class="farm-pto-shaft"><path d="M${tractorX-4} ${upperY+19}L${drivenX} ${drivenY}" stroke="#203b35" stroke-width="11"/><path d="M${tractorX-4} ${upperY+19}L${drivenX} ${drivenY}" stroke="#deb645" stroke-width="7"/><circle cx="${tractorX-4}" cy="${upperY+19}" r="5" fill="#53675a"/><circle cx="${drivenX}" cy="${drivenY}" r="5" fill="#53675a"/></g>`;
 }
 
-export function rearHitch(model: TractorModel, tool: FarmTool | null, x: number, y: number, axleY: number) {
+export function rearHitch(model: TractorModel, tool: FarmTool | null, x: number, y: number, axleY: number, implementAngle = 0) {
   const tractorX = model === "t18" ? 476 : 463;
   const upperY = axleY - 53;
   const pin = (px: number, py: number) => `<circle cx="${px}" cy="${py}" r="4" fill="#e2ce91" stroke="#203b35" stroke-width="2"/>`;
   const housing = `<path d="M${tractorX - 5} ${upperY - 8}h15v70h-15Z" fill="#4a6250" stroke="#203b35" stroke-width="3"/>`;
-  if (tool === "trailer" || tool === "rake" || tool === "baler") return `${tool==="baler"?powerShaft(tractorX,upperY,x,y):""}<g class="farm-hitch farm-drawbar">${housing}<path d="M${tractorX + 7} ${axleY + 7}H${tractorX - 17}L${x + 5} ${y}" fill="none" stroke="#203b35" stroke-width="10"/><path d="M${tractorX + 7} ${axleY + 7}H${tractorX - 17}L${x + 5} ${y}" fill="none" stroke="#83917a" stroke-width="6"/><path d="M${x - 5} ${y - 5}h12v10h-12" fill="#6c7e65" stroke-width="2"/>${pin(x,y)}<path d="M${x} ${y - 8}v16" stroke="#cfb15e" stroke-width="3"/></g>`;
+  if (tool === "trailer" || tool === "baler") return `${tool==="baler"?powerShaft(tractorX,upperY,x,y,implementAngle,true):""}<g class="farm-hitch farm-drawbar">${housing}<path d="M${tractorX + 7} ${axleY + 7}H${tractorX - 17}L${x + 5} ${y}" fill="none" stroke="#203b35" stroke-width="10"/><path d="M${tractorX + 7} ${axleY + 7}H${tractorX - 17}L${x + 5} ${y}" fill="none" stroke="#83917a" stroke-width="6"/><path d="M${x - 5} ${y - 5}h12v10h-12" fill="#6c7e65" stroke-width="2"/>${pin(x,y)}<path d="M${x} ${y - 8}v16" stroke="#cfb15e" stroke-width="3"/></g>`;
   if (!tool) return `<g class="farm-hitch">${housing}${pin(tractorX,axleY)}</g>`;
-  const mast = tool === "mower" ? 53 : model === "t18" ? 45 : 54;
+  const mast = tool === "mower" ? 53 : tool === "rake" ? 45 : model === "t18" ? 45 : 54;
   return `${tool==="mower"?powerShaft(tractorX,upperY,x,y):""}<g class="farm-hitch farm-three-point">${housing}
     <path class="farm-lower-arm-far" d="M${tractorX + 2} ${axleY - 4}L${x + 4} ${y - 5}" fill="none" stroke="#9aab8b" stroke-width="6"/>
     <path class="farm-top-link" d="M${tractorX} ${upperY}L${x - 8} ${y - mast}" fill="none" stroke="#203b35" stroke-width="7"/>
@@ -102,6 +108,17 @@ export function setFrontLoaderPose(root: ParentNode, down: boolean) {
   root.querySelectorAll(".farm-loader-bucket").forEach(el => el.setAttribute("transform", `rotate(${down ? -80 : -15})`));
 }
 
+export function setBaleFork(root: ParentNode) {
+  root.querySelectorAll('.farm-loader-bucket').forEach(bucket => {
+    bucket.innerHTML='<g class="bale-fork"><path d="M-8-27h17v57H-8Z" fill="#526b5b" stroke="#203b35" stroke-width="4"/><path d="M-5-23h22v8H-5M-5 17h22v8H-5" fill="#9eae98" stroke="#203b35" stroke-width="3"/><circle cx="1" cy="-20" r="3" fill="#f2d372"/><circle cx="1" cy="21" r="3" fill="#f2d372"/><path d="M10 12L96 7 110 10 96 14 10 19Z" fill="#d8b54c" stroke="#203b35" stroke-width="3"/><path d="M10 23L70 20 80 22 70 25 10 28Z" fill="#aa8c3e" stroke="#203b35" stroke-width="2"/></g>';
+  });
+}
+
+/** Side view, with the towing eye at (0,0) and the axle 60 units below it. */
+export function balePlatformArt() {
+  return `<g class="bale-platform" stroke="#203b35" stroke-width="4" stroke-linejoin="round"><path d="M0 0h-24l-63-15h-34l72 9H0Z" fill="#657a6a"/><circle cx="0" cy="0" r="5" fill="#e2ce91"/><g transform="translate(0 -40)"><path d="M-333 27h253v22h-253Z" fill="#556f5c"/><rect x="-342" y="7" width="270" height="20" rx="3" fill="#c68c50"/><path d="M-334 10h254M-318 17h224" fill="none" stroke="#e4bc7d" stroke-width="3"/><path d="M-333 6v-36h11V6M-84 6v-36h11V6" fill="#657a6a"/><path d="M-332-26h18m222 0h18" stroke="#a8b89b"/><path d="M-253 48h92" stroke="#344b40" stroke-width="9"/><circle cx="-207" cy="60" r="40" fill="#343d38"/><g transform="translate(-207 60)" data-radius="40"><g class="farm-wheel-spin"><circle r="24" fill="#c6cbb5"/><circle r="12" fill="#728a7b"/><path d="M-20 0h8M12 0h8M0-20v8M0 12v8" stroke="#536c5d" stroke-width="3"/><circle r="4" fill="#dfc77b"/></g></g></g></g>`;
+}
+
 function smallTool(tool: FarmTool) {
   const frame = '<path d="M0 0l-33 12h-167" fill="none" stroke="#b44f32" stroke-width="10"/><path d="M-8 10v-55M-8-45l-62 57" fill="none" stroke="#e98145" stroke-width="6"/><circle cx="-8" cy="-45" r="4" fill="#d4be77" stroke-width="2"/>';
   if (tool === "plough") return frame + [-167,-87].map((x,i) => `<g class="farm-plough-body" data-offset="${x}" data-depth="${i*18}" transform="translate(${x} ${12-i*18}) scale(-1 1)"><path d="M0 0q-6 22 12 36" fill="none" stroke="#456653" stroke-width="7"/><path d="M11 29q-6 23-39 27l14 10q36 0 48-30Z" fill="#a4bab0"/><path d="M-16 55q23-3 35-20" fill="none" stroke="#fff1ce" stroke-width="3"/></g>`).join("");
@@ -119,7 +136,7 @@ function tyre(x: number, y: number, r: number) {
 function hayToolArt(tool:"mower"|"rake"|"baler"){
  const pto='';
  if(tool==="mower")return `<g class="farm-mower">${pto}<path d="M0 0l-37 10h-54M-8 10v-53l-58 62" stroke="#d46b3d" stroke-width="8" fill="none"/><path d="M-264 39q6-21 29-23h125q25 0 34 23v19h-188Z" fill="#d2af40"/><path d="M-264 42h188v20h-188Z" fill="#456e52"/><path d="M-252 47v12m19-12v12m19-12v12m19-12v12m19-12v12m19-12v12m19-12v12m19-12v12" stroke="#729278" stroke-width="2"/><g class="farm-mower-drums" fill="#85958b">${[-213,-127].map(x=>`<g transform="translate(${x} 32) scale(1 .26)"><g class="farm-mower-spin"><circle r="38"/><path d="M-31 0h62M0-31v62" stroke="#e6dca7" stroke-width="7"/></g></g>`).join('')}<path d="M-235 31v-15q22-15 44 0v15m42 0v-15q22-15 44 0v15" fill="#d8c159"/></g><path d="M-258 13h171l15 13h-197Z" fill="#e9c64e"/><path d="M-235 18h124" stroke="#f7e9aa" stroke-width="3"/></g>`;
- if(tool==="rake")return `<g class="farm-rake"><path d="M0 0l-57 16h-207M-60 16l-174-48" fill="none" stroke="#cb6340" stroke-width="8"/><g class="farm-rake-heads">${[-231,-175,-119].map((x,i)=>`<g transform="translate(${x} ${21-i*2})"><circle r="37" fill="none" stroke="#b89f55" stroke-width="3"/><g class="farm-rake-spin">${Array.from({length:12},(_,n)=>{const a=n*Math.PI/6,px=Math.cos(a)*34,py=Math.sin(a)*34;return `<path d="M0 0L${px} ${py}l${Math.cos(a+.8)*8} ${Math.sin(a+.8)*8}" stroke="#d9b84e" stroke-width="2.8" fill="none"/>`;}).join('')}<circle r="8" fill="#d6653e"/></g></g>`).join('')}</g><path d="M-71 15v25" stroke="#456653" stroke-width="6"/>${tyre(-71,47,17)}</g>`;
+ if(tool==="rake")return `<g class="farm-rake"><path d="M0 0l-57 16h-207M-60 16l-174-48" fill="none" stroke="#cb6340" stroke-width="8"/><g class="farm-rake-heads">${[-231,-175,-119].map((x,i)=>`<g transform="translate(${x} ${21-i*2})"><circle r="37" fill="none" stroke="#b89f55" stroke-width="3"/><g class="farm-rake-spin">${Array.from({length:12},(_,n)=>{const a=n*Math.PI/6,px=Math.cos(a)*34,py=Math.sin(a)*34;return `<path d="M0 0L${px} ${py}l${Math.cos(a+.8)*8} ${Math.sin(a+.8)*8}" stroke="#d9b84e" stroke-width="2.8" fill="none"/>`;}).join('')}<circle r="8" fill="#d6653e"/></g></g>`).join('')}</g><path d="M-8 0v-45L-60 16" fill="none" stroke="#cb6340" stroke-width="7"/><circle cx="-8" cy="-45" r="4" fill="#d4be77" stroke="#203b35" stroke-width="2"/></g>`;
  return `<g class="farm-baler">${pto}<path d="M0 0l-69 18h-178" fill="none" stroke="#56764e" stroke-width="10"/><path d="M-260 24v-91q3-28 35-29h84q31 2 38 31l5 89Z" fill="#70a36a"/><path d="M-244 20v-78q2-22 25-24h69q23 2 28 23v77Z" fill="#8eb978"/><path d="M-235-67h66m-66 12h66m-66 12h66" stroke="#517950" stroke-width="4"/><path d="M-260-69q-5-27 35-28h84q28 1 36 29" fill="#e0be48"/><path d="M-103-4l36 5 6 32h-43Z" fill="#d8b347"/><g class="farm-baler-pickup"><ellipse cx="-86" cy="35" rx="31" ry="13" fill="#486650"/><g transform="translate(-86 35) scale(1 .42)"><g class="farm-pickup-spin"><path d="M-25 0h50M0-25v50M-18-18l36 36M-18 18l36-36" stroke="#d9bf57" stroke-width="4" fill="none"/></g></g></g><path d="M-260-50v71l-19 14h37" fill="#4d7950"/><path d="M-253-49h-10m10 11h-10" stroke="#d9c68d" stroke-width="3"/><rect x="-216" y="-30" width="62" height="18" rx="3" fill="#eed985"/><path d="M-205-21h40" stroke="#786a3d" stroke-width="3"/>${tyre(-193,36,28)}<rect x="-268" y="7" width="8" height="12" rx="2" fill="#ed7953"/></g>`;
 }
 

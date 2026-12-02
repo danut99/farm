@@ -40,9 +40,13 @@ export function farmHub(root:HTMLElement,data:WorkshopSave,nav:{farm():void;vill
   root.innerHTML = `<section class="title-screen"><div class="title-landscape">${farmHomeScene()}</div><div class="title-vignette"></div><div class="title-content"><div class="title-logo"><span>✦ O AVENTURĂ LA FERMĂ ✦</span><h1>RIVET <em>ISLAND</em></h1><p>FERMĂ & SAT</p></div><div class="title-menu"><button class="title-play" data-hub="farm" type="button"><span>▶</span><b>JOACĂ</b><small>Intră în lumea ta</small></button><div class="title-secondary"><button data-hub="fleet" type="button"><span>▣</span> Vehicule</button><button data-hub="workshop" type="button"><span>⚙</span> Atelier</button><button data-hub="village" type="button"><span>⌂</span> Sat</button></div></div></div><p class="title-tagline">De la prima brazdă, până la ultima livrare.</p><button class="title-sound" type="button" aria-label="Sunet">♫</button></section>`;
   const scenery = root.querySelector<HTMLElement>('.title-landscape')!;
   const tractorTemplate = document.createElement('template');
-  tractorTemplate.innerHTML = tractorScene(null, '#e76645', true, false, 't18');
-  const tractor = tractorTemplate.content.querySelector('.farm-tractor-vector')!.outerHTML;
-  scenery.innerHTML = `<svg viewBox="0 0 1000 430" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${farmVista('small')}</svg><svg class="title-tractor" viewBox="320 95 580 340" aria-label="Tractorul Rivet T18 cu șofer"><g stroke="#203b35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${tractor}</g></svg>`;
+  // Keep the complete working rig together: the loader is on the tractor and
+  // the plough stays visibly linked to its rear three-point hitch.
+  tractorTemplate.innerHTML = tractorScene('plough', '#369d6b', false, true, 't40');
+  const workingRig = ['.farm-hitch', '.farm-mounted-tool', '.farm-tractor-vector']
+    .map(selector => tractorTemplate.content.querySelector(selector)!.outerHTML)
+    .join('');
+  scenery.innerHTML = `<svg viewBox="0 0 1000 430" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${farmVista('small')}</svg><svg class="title-tractor" viewBox="35 95 965 340" aria-label="Tractorul Rivet Loader, cu încărcător frontal și plug"><g stroke="#203b35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${workingRig}</g></svg>`;
   root.querySelector<HTMLButtonElement>('.title-sound')!.onclick=()=>document.querySelector<HTMLButtonElement>('.hub-sound')?.click();
   root.querySelectorAll<HTMLButtonElement>('[data-hub]').forEach(button=>button.onclick=()=>nav[button.dataset.hub as keyof typeof nav]());
 }

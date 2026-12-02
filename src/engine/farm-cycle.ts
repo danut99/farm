@@ -122,7 +122,9 @@ export class FarmHarvest {
     if (this.finished) { this.speed = 0; return; }
     const target = brake ? 0 : Math.sign(direction) * (this.lowered ? 4.2 : 9);
     this.speed += Math.max(-dt * 5, Math.min(dt * 5, target - this.speed));
-    const before = this.cutterX; this.x = Math.max(12, Math.min(this.end + 8, this.x + this.speed * dt));
+    // Keep the combine at the headland when reversing for another pass.  The
+    // old limit placed it far back in the yard, away from the parcel.
+    const before = this.cutterX; this.x = Math.max(21, Math.min(this.end + 8, this.x + this.speed * dt));
     if (!this.lowered || this.speed <= 0 || this.tank >= this.capacity - .001) return;
     for (let i = 0; i < this.cells.length; i++) {
       const x = 32 + (i + .5) * (this.end - 32) / this.cells.length;

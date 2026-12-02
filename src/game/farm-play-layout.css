@@ -1,10 +1,11 @@
-/* Reserve space for controls so they never cover the tractor or field. */
+﻿/* Reserve space for controls so they never cover the tractor or field. */
 .workshop[data-farm-playing="true"] .farm-field-activity > header {
   position: relative; inset: auto; z-index: 4; flex: none;
   display: flex; align-items: center; gap: 8px; min-height: 48px;
   padding: 6px 12px; background: #355e48; border-bottom: 2px solid #244839;
   pointer-events: auto;
 }
+
 .workshop[data-farm-playing="true"] .farm-field-activity .farm-play-scene {
   flex: 1 1 0; height: auto; min-height: 0;
 }
@@ -49,4 +50,42 @@
   .farm-field-activity .farm-work-gear { width: auto; min-width: 58px; min-height: 44px; }
   .farm-field-activity .farm-turn { width: 40px; height: 40px; min-height: 40px; padding: 7px; }
   .farm-field-activity .farm-next-step { top: 8px; left: 8px; max-width: calc(100% - 16px); }
+}
+
+/* Touch controls overlay the playable scene; they do not consume a separate row. */
+@media (max-width: 720px) {
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer,
+  .workshop[data-farm-playing="true"] .farm-field-activity[data-view="approach"] > footer {
+    position: absolute; z-index: 4; inset: auto 0 0;
+    display: block; height: 110px; padding: 0; border: 0;
+    background: transparent; box-shadow: none; pointer-events: none;
+  }
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-drive-buttons {
+    position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    display: flex; justify-content: space-between; pointer-events: none;
+  }
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-drive-buttons button {
+    display: grid; place-items: center; width: 64px; height: 64px; padding: 0;
+    border: 3px solid #17150f; border-radius: 50%; background: #fbf6ea;
+    color: #17150f; font-size: 24px; line-height: 1; text-align: center;
+    box-shadow: 0 6px 0 #17150f; pointer-events: auto;
+  }
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-drive-buttons button:last-child { background: #ff4938; }
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer :is(.farm-play-action,.farm-work-gear,.farm-turn) {
+    position: absolute; bottom: calc(18px + env(safe-area-inset-bottom));
+    display: grid; place-items: center; width: 44px; height: 44px; min-width: 0; min-height: 0;
+    padding: 0; border: 2px solid #17150f; border-radius: 50%; background: #fff6da;
+    color: #17150f; font-size: 0; line-height: 1; text-align: center;
+    box-shadow: 0 3px 0 #17150f; pointer-events: auto;
+  }
+  .farm-field-activity > footer .farm-play-action { left: calc(50% - 70px); }
+  .farm-field-activity > footer .farm-turn { left: calc(50% - 22px); }
+  .farm-field-activity > footer .farm-work-gear { left: calc(50% + 26px); }
+  .farm-field-activity > footer :is(.farm-play-action,.farm-work-gear)::after { font-size: 20px; line-height: 1; }
+  .farm-field-activity > footer .farm-play-action::after { content: '\2713'; }
+  .farm-field-activity > footer .farm-work-gear::after { content: 'L'; }
+  .farm-field-activity > footer .farm-work-gear[aria-pressed="true"] { background: #ffda68; }
+  .workshop[data-farm-playing="true"] .farm-field-activity[data-view="approach"] > footer .farm-turn { display: grid; }
+  .workshop[data-farm-playing="true"] .farm-field-activity > footer .farm-work-gear[hidden] { display: none; }
+  .farm-field-activity > footer .farm-play-action:disabled { visibility: hidden; }
 }

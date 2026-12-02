@@ -26,7 +26,9 @@ export class FarmWorldView{
  resize(){this.view.resize();}
  draw(field:boolean,camera:number,viewWidth:number,zoom:number,ground:number,dt:number,elevation=0,fieldBack=ground){
   if(field!==this.field){this.field=field;this.presentation.sceneryExclusion=field?[{x:-50,w:250}]:this.roadExclusion();this.view.setCourse(farmCourse(this.index,field));}
-  if(this.view.course.farmLandscape)this.view.course.farmLandscape.rise=field?(ground-fieldBack)/32+5:6.6;
+  // The wide parcel extends farther from the hill's centre. Raise its
+  // backdrop enough to cover the upper passes at both ends of the field.
+  if(this.view.course.farmLandscape)this.view.course.farmLandscape.rise=field?(ground-fieldBack)/32+(this.index>=3?13:5):6.6;
   const v=this.view;v.ppm=32*zoom;v.cam.x=(camera+viewWidth/2)/32;v.cam.y=elevation/32;v.anchor=ground*zoom/Math.max(1,v.h);v.draw(null,dt);
   if(field)return;
   const b=farmBridgeSpan(this.index),ctx=v.ctx,ox=v.w/2-v.cam.x*v.ppm,oy=v.h*v.anchor-elevation*zoom;

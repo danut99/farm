@@ -3,6 +3,7 @@ import { farmVista } from "./farm-vista";
 import { combineArt, HEADERS } from "./combine-art";
 
 export type FarmCycleJob = "small" | "large" | "delivery" | "shuttle-small" | "shuttle-large";
+export type ShuttleTractor = "t18" | "t40";
 /** Standalone farm activities share touch/keyboard controls and clean up on exit. */
 export function playFarmCycle(root: HTMLElement, job: Exclude<FarmCycleJob,"shuttle-small"|"shuttle-large">, loaded: number, route: number, back: () => void, save: (delivered: number) => boolean, crop:CropId = "wheat") {
   const harvest = job === "delivery" ? null : new FarmHarvest(job);

@@ -225,7 +225,7 @@ const workshop = new Workshop($("workshop"), workshopData, {
   harvestFarm: plot=>workshopTransaction(()=>completeHarvestTransport(workshopData,plot)),
   replayHarvest: (plot,crop)=>workshopTransaction(()=>depositReplayHarvest(workshopData,plot,crop)),
   markHarvest: plot=>workshopTransaction(()=>markFarmHarvest(workshopData,plot)),
-  deliverHay: () => workshopTransaction(()=>deliverHay(workshopData)),
+  deliverHay: amount => workshopTransaction(()=>deliverHay(workshopData,amount)),
   sellHayBales: () => workshopTransaction(()=>sellHayBales(workshopData)),
   replayHay: bales => workshopTransaction(()=>depositReplayBales(workshopData,bales)),
   deliverFarm: (loaded,delivered,crop)=>workshopTransaction(()=>sellFarmDelivery(workshopData,loaded,delivered,crop)),

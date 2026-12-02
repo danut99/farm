@@ -23,5 +23,12 @@ export function farmUnlocked(s:WorkshopSave,index:number){
  if(index===3&&!(s.farmCycle?.deliveries)&&!(s.farmCycle?.grain)&&!s.harvestCompleted?.includes("small")&&!FARM_CONTRACTS.slice(3).some(c=>s.completed.includes(c.id)))return false;
  return index===0||s.completed.includes(FARM_CONTRACTS[index-1].id)||s.completed.includes(FARM_CONTRACTS[index].id);
 }
-export function farmReady(s:WorkshopSave,index:number,tractor?:"t18"|"t40",size?:"t18"|"t40"){const model=index<3?(tractor??(farmOwned(s,"t18")?"t18":"t40")):FARM_CONTRACTS[index].model;return farmUnlocked(s,index)&&farmOwned(s,model)&&!(size==="t40"&&model!=="t40")&&farmOwned(s,index<3&&size==="t40"?`wide-${FARM_CONTRACTS[index].tool}`:farmToolId(index));}
+export function farmReady(s:WorkshopSave,index:number,tractor?:"t18"|"t40",size?:"t18"|"t40"){
+ const contract=FARM_CONTRACTS[index];
+ if(!contract)return false;
+ const model=tractor??contract.model;
+ const toolSize=size??contract.model;
+ const toolId=toolSize==="t40"?`wide-${contract.tool}`:contract.tool;
+ return farmUnlocked(s,index)&&farmOwned(s,model)&&!(toolSize==="t40"&&model!=="t40")&&farmOwned(s,toolId);
+}
 export function buyFarmEquipment(s:WorkshopSave,id:string){const item=FARM_EQUIPMENT.find(i=>i.id===id);if(!item||farmOwned(s,id)||s.coins<item.price)return false;s.coins-=item.price;s.farmEquipment=[...(s.farmEquipment??[]),id];return true;}

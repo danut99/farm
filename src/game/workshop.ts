@@ -35,7 +35,7 @@ export class Workshop {
     remove(v: Invention): boolean;
     completeFarm(index:number, bonus?:number, crop?:CropId): boolean; buyFarm(id:string): boolean;
     completeHay(job:HayJob,bales:number):boolean;
-    markHarvest(plot:"small"|"large"):boolean; deliverHay():boolean; sellHayBales():boolean; replayHay(bales:number):boolean;
+    markHarvest(plot:"small"|"large"):boolean; deliverHay(amount:number):boolean; sellHayBales():boolean; replayHay(bales:number):boolean;
     harvestFarm(plot:"small"|"large"):boolean; replayHarvest(plot:"small"|"large",crop:CropId):boolean;
     deliverFarm(loaded:number,delivered:number,crop?:CropId):boolean;
     select(v: Invention): boolean;
@@ -123,7 +123,7 @@ export class Workshop {
   }
 
   private orders(el: HTMLElement) {
-    ordersPanel(el, this.data, this.nav.order, undefined, (index,crop,practice,tractor,size) => this.startFarm(index,crop,practice,tractor,size), this.farmOrdersSelected, id=>{const ok=this.nav.buyFarm(id);if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;return ok;}, (job,practice,crop)=>this.startFarmCycle(job,practice,false,crop), (job,practice)=>this.startHay(job,practice),practice=>this.startHayTransport(practice),this.deliveryOrdersSelected,practice=>this.startBaleDelivery(practice));
+    ordersPanel(el, this.data, this.nav.order, undefined, (index,crop,practice,tractor,size) => this.startFarm(index,crop,practice,tractor,size), this.farmOrdersSelected, id=>{const ok=this.nav.buyFarm(id);if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;return ok;}, (job,practice,crop,tractor,trailer)=>this.startFarmCycle(job,practice,false,crop,tractor,trailer), (job,practice)=>this.startHay(job,practice),practice=>this.startHayTransport(practice),this.deliveryOrdersSelected,practice=>this.startBaleDelivery(practice));
   }
 
   private startBaleDelivery(practice=false) {
@@ -135,7 +135,7 @@ export class Workshop {
   private startHayTransport(practice=false) {
     const bales=practice?6:this.data.hay?.bales??0;if(!practice&&(this.data.hay?.stage!=="baled"||bales<1))return;
     this.deliveryOrdersSelected=false;this.farmOrdersSelected=true;this.cleanupFarm?.();this.root.dataset.farmPlaying="true";
-    this.cleanupFarm=playHayTransport(this.root.querySelector<HTMLElement>(".workshop-content")!,bales,()=>{delete this.root.dataset.farmPlaying;this.show("orders");},()=>{const ok=practice||this.nav.deliverHay();if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;return ok;},practice);
+    this.cleanupFarm=playHayTransport(this.root.querySelector<HTMLElement>(".workshop-content")!,bales,()=>{delete this.root.dataset.farmPlaying;this.show("orders");},amount=>{const ok=practice||this.nav.deliverHay(amount);if(ok)this.root.querySelector(".hud-money")!.textContent="$ "+this.data.coins;return ok;},practice);
   }
 
   private startHay(job:HayJob,practice=false) {
@@ -147,14 +147,14 @@ export class Workshop {
     },false,0,"wheat",job,practice);
   }
 
-  private startFarmCycle(job:FarmCycleJob,practice=false,fromPickup=false,deliveryCrop:CropId="wheat") {
+  private startFarmCycle(job:FarmCycleJob,practice=false,fromPickup=false,deliveryCrop:CropId="wheat",tractor:"t18"|"t40"="t18",trailer:"t18"|"t40"="t18") {
     this.deliveryOrdersSelected=job==="delivery";
     if(job==="shuttle-small"||job==="shuttle-large"){
       const plot=job==="shuttle-small"?"small":"large";
       if(!practice&&(farmCycle(this.data)[plot]!=="ready"||!this.data.harvestedPlots?.includes(plot)))return;
       this.deliveryOrdersSelected=false;this.farmOrdersSelected=true;this.cleanupFarm?.();this.root.dataset.farmPlaying="true";
       const crop=farmCycle(this.data).crops[plot];
-      this.cleanupFarm=playGrainShuttle(this.root.querySelector<HTMLElement>(".workshop-content")!,plot,()=>{delete this.root.dataset.farmPlaying;this.show("orders");},()=>practice||this.nav.harvestFarm(plot),practice,crop);
+      this.cleanupFarm=playGrainShuttle(this.root.querySelector<HTMLElement>(".workshop-content")!,plot,()=>{delete this.root.dataset.farmPlaying;this.show("orders");},()=>practice||this.nav.harvestFarm(plot),practice,crop,tractor,trailer);
       return;
     }
     const cycle=farmCycle(this.data);

@@ -1,6 +1,18 @@
 import { buyFarmEquipment } from '../src/engine/farm-contracts';
 import { expect, it, vi } from "vitest";
 import { HayMission, completeHay, hayReady, cleanHay, deliverHay, depositReplayBales } from "../src/engine/hay";
+
+it("deposits each bale trip independently without losing remaining bales", () => {
+ const save = { hay: {stage:"baled", bales:6, storedBales:0, cycles:1} } as Parameters<typeof deliverHay>[0];
+ expect(deliverHay(save, 3)).toBe(true);
+ expect(save.hay?.bales).toBe(3);
+ expect(save.hay?.storedBales).toBe(3);
+ expect(deliverHay(save, 4)).toBe(false);
+ expect(save.hay?.bales).toBe(3);
+ expect(deliverHay(save, 3)).toBe(true);
+ expect(save.hay?.bales).toBe(0);
+ expect(save.hay?.storedBales).toBe(6);
+});
 import { loadWorkshop, saveWorkshop } from "../src/game/garage";
 import { FarmMission } from "../src/engine/farm-mission";
 
@@ -13,12 +25,12 @@ it("requires the three operations in order and persists the resulting bales",()=
  saveWorkshop(save);expect(loadWorkshop().hay).toEqual(save.hay);const coins=save.coins;expect(coins).toBe(0);expect(deliverHay(save)).toBe(true);expect(save.hay?.storedBales).toBe(6);expect(save.hay?.bales).toBe(0);saveWorkshop(save);expect(loadWorkshop().hay?.storedBales).toBe(6);expect(save.coins).toBe(coins);expect(deliverHay(save)).toBe(false);expect(hayReady(save,"mower")).toBe(true);
  expect(cleanHay({stage:"bad",bales:-4})).toEqual({stage:"grass",bales:0,storedBales:0,cycles:0});vi.unstubAllGlobals();
 });
-it("creates bales only from worked ground and requires lifting at the end of each pass",()=>{
+it("creates bales only from worked ground and allows turning with the tool lowered",()=>{
  const sim=new HayMission("baler");sim.step(.05,1);expect(sim.progress).toBe(0);sim.x=0;sim.speed=0;sim.action();
  for(let lane=0;lane<3;lane++){
   sim.action();for(let i=0;i<4000&&!((sim.facing===1&&sim.x===48)||(sim.facing===-1&&sim.x===0));i++)sim.step(.05,sim.facing);
-  expect(sim.cells[lane].every(Boolean)).toBe(true);expect(sim.bales).toHaveLength((lane+1)*2);expect(sim.turn()).toBe(false);sim.action();
-  if(lane<2)expect(sim.turn()).toBe(true);
+  expect(sim.cells[lane].every(Boolean)).toBe(true);expect(sim.bales).toHaveLength((lane+1)*2);
+  if(lane<2)expect(sim.turn()).toBe(true);sim.action();
  }
  expect(sim.progress).toBe(1);expect(sim.canFinish).toBe(true);sim.action();expect(sim.finished).toBe(true);
 });
